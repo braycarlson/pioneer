@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitContrast(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'contrast'
 
         self.setWindowTitle('Scikit: Contrast')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -39,7 +39,7 @@ class ScikitContrast(ScikitDialog):
 
         self.contrast_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.contrast_widget)
+        self.content_layout.addWidget(self.contrast_widget)
 
     def send(self) -> dict[str, Any]:
         return {

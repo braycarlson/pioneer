@@ -10,21 +10,21 @@ if TYPE_CHECKING:
 
 class OpenCVGaussian(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'gaussian'
 
         self.setWindowTitle('OpenCV: Gaussian Blur')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.gaussian_widget = KernelWidget(callback)
 
-        self.layout.addWidget(self.gaussian_widget)
+        self.content_layout.addWidget(self.gaussian_widget)
 
     def send(self) -> dict[str, Any]:
         return {

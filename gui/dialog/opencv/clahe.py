@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class OpenCVCLAHE(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'clahe'
 
         self.setWindowTitle('OpenCV: CLAHE')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -56,8 +56,8 @@ class OpenCVCLAHE(OpenCVDialog):
 
         self.grid_size_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.clip_limit_widget)
-        self.layout.addWidget(self.grid_size_widget)
+        self.content_layout.addWidget(self.clip_limit_widget)
+        self.content_layout.addWidget(self.grid_size_widget)
 
     def send(self) -> dict[str, Any]:
         return {

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal, Qt
+from PyQt6.QtCore import pyqtBoundSignal, pyqtSignal, Qt
 from PyQt6.QtWidgets import (
     QSlider,
     QVBoxLayout,
@@ -32,7 +32,7 @@ class FloatSlider(QWidget):
         self.update_range()
 
     @property
-    def valueChanged(self) -> float:
+    def valueChanged(self) -> pyqtBoundSignal:
         return self.slider.valueChanged
 
     def on_value_changed(self, value: float) -> None:
@@ -59,10 +59,9 @@ class FloatSlider(QWidget):
         return self._minimum + (self.slider.value() * self._step)
 
     def update_range(self) -> None:
-        minimum = int(self._minimum / self._step)
-        maximum = int(self._maximum / self._step)
+        maximum = int((self._maximum - self._minimum) / self._step)
 
-        self.slider.setRange(minimum, maximum)
+        self.slider.setRange(0, maximum)
         self.slider.setSingleStep(1)
 
 

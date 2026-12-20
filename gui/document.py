@@ -3,6 +3,8 @@ from __future__ import annotations
 import cv2
 import uuid
 
+from filter.utility import as_uint8
+from gui.filter_presenter import FilterPresenter
 from gui.panel import FilterPanel
 from gui.scroll import ScrollableWindow
 from gui.state import ImageState
@@ -15,10 +17,10 @@ from PyQt6.QtWidgets import (
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import numpy as np
     import numpy.typing as npt
 
     from matplotlib.axes import Axes
-    from PyQt6.QtWidgets import QTabWidget
 
 
 class DocumentComponentFactory:
@@ -28,54 +30,115 @@ class DocumentComponentFactory:
 
         return (ax, fig)
 
+    def create_filter_panel(self) -> FilterPanel:
+        return FilterPanel()
+
+    def create_filter_presenter(
+        self,
+        identifier: str,
+        state: ImageState
+    ) -> FilterPresenter:
+        return FilterPresenter(identifier, state)
+
+    def create_image_state(self, image: npt.NDArray[np.uint8]) -> ImageState:
+        return ImageState(image)
+
     def create_scrollable_window(
         self,
         ax: Axes,
         fig: Figure,
-        image: npt.NDArray
+        image: npt.NDArray[np.uint8]
     ) -> ScrollableWindow:
-        window = ScrollableWindow(ax, fig)
-        window.update(image)
+        window = ScrollableWindow(fig, ax)
+        window.update_image(image)
         return window
-
-    def create_image_state(self, image: npt.NDArray) -> ImageState:
-        return ImageState(image)
-
-    def create_filter_panel(
-        self,
-        parent: QTabWidget,
-        state: ImageState
-    ) -> FilterPanel:
-        return FilterPanel(parent, state)
 
 
 class Document(QWidget):
+    artboard: ScrollableWindow
+    ax: Axes
+    fig: Figure
+    identifier: str
+    panel: FilterPanel
+    presenter: FilterPresenter
+    state: ImageState
+
     def __init__(self, factory: DocumentComponentFactory, path: str):
         super().__init__()
 
         self.factory = factory
-        self.layout = QHBoxLayout(self)
+        self.content_layout = QHBoxLayout(self)
         self.path = path
 
-    def create(self) -> None:
-        unique = uuid.uuid4()
-        self.identifier = str(unique)
+    def build(self) -> None:
+        self.identifier = str(uuid.uuid4())
 
         image = cv2.imread(self.path, cv2.IMREAD_GRAYSCALE)
 
-        self.fig, self.ax = self.factory.create_canvas()
-        self.artboard = self.factory.create_scrollable_window(self.ax, self.fig, image)
-        self.state = self.factory.create_image_state(image)
-        self.panel = self.factory.create_filter_panel(self, self.state)
+        if image is None:
+            message = f'Could not read image: {self.path}'
+            raise ValueError(message)
 
-        group = self.panel.create_button_group()
+        image = as_uint8(image)
+
+        self.ax, self.fig = self.factory.create_canvas()
+        self.artboard = self.factory.create_scrollable_window(
+            self.ax,
+            self.fig,
+            image
+        )
+        self.state = self.factory.create_image_state(image)
+        self.panel = self.factory.create_filter_panel()
+        self.presenter = self.factory.create_filter_presenter(
+            self.identifier,
+            self.state
+        )
+
+        self.panel.add_requested.connect(self.on_add_filter)
+        self.panel.delete_requested.connect(self.on_delete_filter)
+        self.panel.edit_requested.connect(self.presenter.edit)
+        self.panel.move_down_requested.connect(self.on_move_down)
+        self.panel.move_up_requested.connect(self.on_move_up)
+        self.panel.visibility_requested.connect(
+            self.presenter.toggle_visibility
+        )
+
+        self.presenter.filters_changed.connect(self.panel.set_filters)
+        self.presenter.image_changed.connect(self.artboard.update_image)
+        self.presenter.selection_changed.connect(self.panel.select_index)
 
         left = QVBoxLayout()
         right = QVBoxLayout()
 
         left.addWidget(self.artboard)
         right.addWidget(self.panel)
-        right.addWidget(group)
 
-        self.layout.addLayout(left, 3)
-        self.layout.addLayout(right, 1)
+        self.content_layout.addLayout(left, 3)
+        self.content_layout.addLayout(right, 1)
+
+        self.presenter.refresh()
+
+    @property
+    def image(self) -> npt.NDArray[np.uint8]:
+        return self.state.image
+
+    def on_add_filter(self) -> None:
+        self.presenter.duplicate(self.panel.selected_index())
+
+    def on_delete_filter(self) -> None:
+        self.presenter.delete(self.panel.selected_index())
+
+    def on_move_down(self) -> None:
+        self.presenter.move_down(self.panel.selected_index())
+
+    def on_move_up(self) -> None:
+        self.presenter.move_up(self.panel.selected_index())
+
+    def open_filter(self, signal: str) -> None:
+        self.presenter.create_filter(signal)
+
+    def refresh(self) -> None:
+        self.presenter.refresh()
+
+    def reset(self) -> None:
+        self.presenter.reset()

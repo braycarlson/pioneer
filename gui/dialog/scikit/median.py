@@ -10,21 +10,21 @@ if TYPE_CHECKING:
 
 class ScikitMedian(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'median'
 
         self.setWindowTitle('Scikit: Median Blur')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.kernel_size_widget = KernelWidget(callback)
 
-        self.layout.addWidget(self.kernel_size_widget)
+        self.content_layout.addWidget(self.kernel_size_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -34,5 +34,5 @@ class ScikitMedian(ScikitDialog):
             'parameter': {
                 'kernel_size': self.kernel_size_widget.slider.value(),
             },
-            'signal': 'scikit_median_blur'
+            'signal': 'scikit_median'
         }

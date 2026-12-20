@@ -3,24 +3,30 @@ from __future__ import annotations
 from functools import partial
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QMenu, QWidget
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from gui.menu.protocol import MenuParent
 
 
 class ScikitMenu(QMenu):
-    def __init__(self, parent: QWidget | None = None):
+    def __init__(self, parent: QWidget):
         super().__init__('&skimage', parent)
+
+        self.menu = cast('MenuParent', parent)
 
         # Submenu for Blur
         blur = QMenu('Blur', self)
 
-        callback = partial(parent.on_preview, 'scikit_bilateral')
+        callback = partial(self.menu.on_preview, 'scikit_bilateral')
         bilateral = QAction('Bilateral Filter', blur)
         bilateral.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_gaussian')
+        callback = partial(self.menu.on_preview, 'scikit_gaussian')
         gaussian = QAction('Gaussian Blur', blur)
         gaussian.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_median')
+        callback = partial(self.menu.on_preview, 'scikit_median')
         median = QAction('Median Blur', blur)
         median.triggered.connect(callback)
 
@@ -33,19 +39,19 @@ class ScikitMenu(QMenu):
         # Submenu for Edge Detection
         edge_detection = QMenu('Edge Detection', self)
 
-        callback = partial(parent.on_preview, 'scikit_canny')
+        callback = partial(self.menu.on_preview, 'scikit_canny')
         canny = QAction('Canny', edge_detection)
         canny.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_laplacian')
+        callback = partial(self.menu.on_preview, 'scikit_laplacian')
         laplacian = QAction('Laplacian', edge_detection)
         laplacian.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_scharr')
+        callback = partial(self.menu.on_preview, 'scikit_scharr')
         scharr = QAction('Scharr', edge_detection)
         scharr.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_sobel')
+        callback = partial(self.menu.on_preview, 'scikit_sobel')
         sobel = QAction('Sobel', edge_detection)
         sobel.triggered.connect(callback)
 
@@ -59,15 +65,15 @@ class ScikitMenu(QMenu):
         # Submenu for Feature Detection
         feature_detection = QMenu('Feature Detection', self)
 
-        callback = partial(parent.on_preview, 'scikit_clahe')
+        callback = partial(self.menu.on_preview, 'scikit_clahe')
         clahe = QAction('CLAHE', feature_detection)
         clahe.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_orb')
+        callback = partial(self.menu.on_preview, 'scikit_orb')
         orb = QAction('ORB', feature_detection)
         orb.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_sift')
+        callback = partial(self.menu.on_preview, 'scikit_sift')
         sift = QAction('SIFT', feature_detection)
         sift.triggered.connect(callback)
 
@@ -80,31 +86,31 @@ class ScikitMenu(QMenu):
         # Submenu for Morphological
         morphological = QMenu('Morphological', self)
 
-        callback = partial(parent.on_preview, 'scikit_black_hat')
+        callback = partial(self.menu.on_preview, 'scikit_black_hat')
         black_hat = QAction('Black Hat', morphological)
         black_hat.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_closing')
+        callback = partial(self.menu.on_preview, 'scikit_closing')
         closing = QAction('Closing', morphological)
         closing.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_dilation')
+        callback = partial(self.menu.on_preview, 'scikit_dilation')
         dilation = QAction('Dilation', morphological)
         dilation.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_erosion')
+        callback = partial(self.menu.on_preview, 'scikit_erosion')
         erosion = QAction('Erosion', morphological)
         erosion.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_morphological_gradient')
+        callback = partial(self.menu.on_preview, 'scikit_morphological_gradient')
         morphological_gradient = QAction('Morphological Gradient', morphological)
         morphological_gradient.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_opening')
+        callback = partial(self.menu.on_preview, 'scikit_opening')
         opening = QAction('Opening', morphological)
         opening.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_top_hat')
+        callback = partial(self.menu.on_preview, 'scikit_top_hat')
         top_hat = QAction('Top Hat', morphological)
         top_hat.triggered.connect(callback)
 
@@ -118,39 +124,39 @@ class ScikitMenu(QMenu):
 
         self.addMenu(morphological)
 
-        callback = partial(parent.on_preview, 'scikit_brightness')
+        callback = partial(self.menu.on_preview, 'scikit_brightness')
         brightness = QAction('Brightness', self)
         brightness.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_contour')
+        callback = partial(self.menu.on_preview, 'scikit_contour')
         contour = QAction('Contour', self)
         contour.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_contrast')
+        callback = partial(self.menu.on_preview, 'scikit_contrast')
         contrast = QAction('Contrast', self)
         contrast.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_difference_of_gaussians')
+        callback = partial(self.menu.on_preview, 'scikit_difference_of_gaussians')
         difference_of_gaussians = QAction('Difference of Gaussians', self)
         difference_of_gaussians.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_histogram_equalization')
+        callback = partial(self.menu.on_preview, 'scikit_histogram_equalization')
         histogram_equalization = QAction('Histogram Equalization', self)
         histogram_equalization.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_hough')
+        callback = partial(self.menu.on_preview, 'scikit_hough')
         hough = QAction('Hough Transform', self)
         hough.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_sharpen')
+        callback = partial(self.menu.on_preview, 'scikit_sharpen')
         sharpen = QAction('Sharpen', self)
         sharpen.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_superpixel_segmentation')
+        callback = partial(self.menu.on_preview, 'scikit_superpixel_segmentation')
         superpixel_segmentation = QAction('Superpixel Segmentation', self)
         superpixel_segmentation.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_threshold')
+        callback = partial(self.menu.on_preview, 'scikit_threshold')
         threshold = QAction('Threshold', self)
         threshold.triggered.connect(callback)
 
@@ -164,32 +170,22 @@ class ScikitMenu(QMenu):
         self.addAction(superpixel_segmentation)
         self.addAction(threshold)
 
-        callback = partial(parent.on_preview, 'scikit_brightness')
-        brightness = QAction('Brightness', self)
-        brightness.triggered.connect(callback)
-
-        callback = partial(parent.on_preview, 'scikit_contrast')
-        contrast = QAction('Contrast', self)
-        contrast.triggered.connect(callback)
-
-        callback = partial(parent.on_preview, 'scikit_dbscan')
+        callback = partial(self.menu.on_preview, 'scikit_dbscan')
         dbscan = QAction('DBSCAN', self)
         dbscan.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_hog')
+        callback = partial(self.menu.on_preview, 'scikit_hog')
         hog = QAction('HOG', self)
         hog.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_skeletonize')
+        callback = partial(self.menu.on_preview, 'scikit_skeletonize')
         skeletonize = QAction('Skeletonize', self)
         skeletonize.triggered.connect(callback)
 
-        callback = partial(parent.on_preview, 'scikit_watershed')
+        callback = partial(self.menu.on_preview, 'scikit_watershed')
         watershed = QAction('Watershed', self)
         watershed.triggered.connect(callback)
 
-        self.addAction(brightness)
-        self.addAction(contrast)
         self.addAction(dbscan)
         self.addAction(hog)
         self.addAction(skeletonize)

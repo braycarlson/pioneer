@@ -10,21 +10,21 @@ if TYPE_CHECKING:
 
 class OpenCVMedian(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'median'
 
         self.setWindowTitle('OpenCV: Median Blur')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.median_widget = KernelWidget(callback)
 
-        self.layout.addWidget(self.median_widget)
+        self.content_layout.addWidget(self.median_widget)
 
     def send(self) -> dict[str, Any]:
         return {

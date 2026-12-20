@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class OpenCVDifferenceOfGaussians(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'difference_of_gaussians'
 
         self.setWindowTitle('OpenCV: Difference of Gaussians')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -56,8 +56,8 @@ class OpenCVDifferenceOfGaussians(OpenCVDialog):
 
         self.sigma2_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.sigma1_widget)
-        self.layout.addWidget(self.sigma2_widget)
+        self.content_layout.addWidget(self.sigma1_widget)
+        self.content_layout.addWidget(self.sigma2_widget)
 
     def send(self) -> dict[str, Any]:
         return {

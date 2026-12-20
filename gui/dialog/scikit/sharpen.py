@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitSharpen(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'sharpen'
 
         self.setWindowTitle('Scikit: Sharpen')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -56,8 +56,8 @@ class ScikitSharpen(ScikitDialog):
 
         self.amount_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.alpha_widget)
-        self.layout.addWidget(self.amount_widget)
+        self.content_layout.addWidget(self.alpha_widget)
+        self.content_layout.addWidget(self.amount_widget)
 
     def send(self) -> dict[str, Any]:
         return {

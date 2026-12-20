@@ -13,17 +13,17 @@ if TYPE_CHECKING:
 
 class OpenCVLaplacian(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'laplacian'
 
         self.setWindowTitle('OpenCV: Laplacian Edge Detection')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -45,8 +45,8 @@ class OpenCVLaplacian(OpenCVDialog):
         callback = [self.push]
         self.kernel_size_widget = KernelWidget(callback)
 
-        self.layout.addWidget(self.destination_depth_widget)
-        self.layout.addWidget(self.kernel_size_widget)
+        self.content_layout.addWidget(self.destination_depth_widget)
+        self.content_layout.addWidget(self.kernel_size_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -54,7 +54,9 @@ class OpenCVLaplacian(OpenCVDialog):
             'library': self.library,
             'name': self.name,
             'parameter': {
-                'destination_depth': self.destination_depth_widget.combobox.currentData(),
+                'destination_depth': (
+                    self.destination_depth_widget.combobox.currentData()
+                ),
                 'kernel_size': self.kernel_size_widget.slider.value()
             },
             'signal': 'opencv_laplacian'

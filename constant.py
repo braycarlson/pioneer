@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
-
 from pathlib import Path
+
+import matplotlib as mpl
 
 
 def walk(file: Path) -> Path | None:
@@ -18,17 +18,18 @@ def walk(file: Path) -> Path | None:
 
 current = Path.cwd()
 
-CWD = walk(current)
+CWD = walk(current) or current
 ASSET = CWD.joinpath('asset')
 FILTER = CWD.joinpath('filter')
 GUI = CWD.joinpath('gui')
 ACTION = GUI.joinpath('icon')
-LIB = CWD.joinpath('lib')
 
 ICON = ASSET.joinpath('pioneer.png')
 
-PALETTE = plt.cm.get_cmap('tab20')
-length = len(PALETTE.colors)
+PREVIEW_CACHE_BUDGET = 256 * 1024 * 1024
+
+PALETTE = mpl.colormaps['tab20']
+length = PALETTE.N
 
 color = [
     PALETTE(i)[:3]

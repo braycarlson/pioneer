@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class OpenCVORB(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'orb'
 
         self.setWindowTitle('OpenCV: ORB')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -39,7 +39,7 @@ class OpenCVORB(OpenCVDialog):
 
         self.features_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.features_widget)
+        self.content_layout.addWidget(self.features_widget)
 
     def send(self) -> dict[str, Any]:
         return {

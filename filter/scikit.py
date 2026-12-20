@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import numpy as np
 import numpy.typing as npt
-import random
 
 from constant import COLOR
 from filter.base import BaseFilter
 from scipy import ndimage as ndi
 from skimage import exposure
 from skimage import measure
+from skimage.draw import circle_perimeter, line
 from sklearn.cluster import DBSCAN
 from skimage.feature import (
     canny,
@@ -29,8 +29,6 @@ from skimage.filters import (
 )
 from skimage.measure import label
 from skimage.morphology import (
-    binary_erosion,
-    binary_dilation,
     dilation,
     erosion,
     skeletonize
@@ -38,6 +36,99 @@ from skimage.morphology import (
 from skimage.restoration import denoise_bilateral
 from skimage.segmentation import slic, watershed
 from skimage.transform import probabilistic_hough_line
+
+
+def as_rgb(image: npt.NDArray[np.uint8]) -> npt.NDArray:
+    if image.ndim == 2:
+        image = np.stack([image] * 3, axis=-1)
+    elif image.shape[2] == 1:
+        image = np.repeat(image, 3, axis=2)
+    elif image.shape[2] > 3:
+        image = image[:, :, :3]
+
+    return np.clip(image, 0, 255).astype(np.uint8)
+
+
+def binary_footprint(parameter: dict) -> npt.NDArray[np.bool_]:
+    footprint = parameter.get('selem')
+
+    if footprint is not None:
+        return np.asarray(footprint, dtype=bool)
+
+    kernel_size = int(parameter.get('kernel_size', 3))
+    kernel_size = max(1, kernel_size)
+
+    if kernel_size % 2 == 0:
+        kernel_size = kernel_size + 1
+
+    return np.ones((kernel_size, kernel_size), dtype=bool)
+
+
+def draw_keypoints(image: npt.NDArray, keypoints: npt.NDArray) -> npt.NDArray:
+    canvas = as_rgb(image)
+    height, width = image.shape[:2]
+
+    for keypoint in np.asarray(keypoints):
+        row = round(keypoint[0])
+        column = round(keypoint[1])
+
+        if 0 <= row < height and 0 <= column < width:
+            rr, cc = circle_perimeter(
+                row,
+                column,
+                radius=3,
+                shape=(height, width)
+            )
+
+            canvas[rr, cc] = (255, 0, 0)
+
+    return canvas
+
+
+def draw_lines(image: npt.NDArray, lines: list) -> npt.NDArray:
+    canvas = as_rgb(image)
+    height, width = image.shape[:2]
+
+    for start, end in lines:
+        rr, cc = line(
+            int(start[0]),
+            int(start[1]),
+            int(end[0]),
+            int(end[1])
+        )
+
+        valid = (
+            (rr >= 0)
+            & (rr < height)
+            & (cc >= 0)
+            & (cc < width)
+        )
+
+        canvas[rr[valid], cc[valid]] = (255, 0, 0)
+
+    return canvas
+
+
+def render_contours(image: npt.NDArray[np.uint8]) -> npt.NDArray:
+    canvas = as_rgb(image)
+    height, width = image.shape[:2]
+
+    gray = (
+        image.astype(float).mean(axis=2)
+        if image.ndim == 3
+        else image.astype(float)
+    )
+
+    if gray.max() > 1.0:
+        gray = gray / 255.0
+
+    for contour in measure.find_contours(gray, 0.5):
+        rows = np.clip(np.rint(contour[:, 0]).astype(int), 0, height - 1)
+        columns = np.clip(np.rint(contour[:, 1]).astype(int), 0, width - 1)
+
+        canvas[rows, columns] = (0, 255, 0)
+
+    return canvas
 
 
 class ScikitBilateralFilter(BaseFilter):
@@ -52,7 +143,7 @@ class ScikitBilateralFilter(BaseFilter):
     def __str__(self) -> str:
         return 'bilateral_filter'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         sigma_color = self.parameter.get('sigma_color', 1.0)
         sigma_spatial = self.parameter.get('sigma_spatial', 1.0)
 
@@ -75,7 +166,7 @@ class ScikitBlackHatFilter(BaseFilter):
     def __str__(self) -> str:
         return 'black_hat'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         iterations = self.parameter.get('iterations', 1)
 
         binary = (image > 128).astype(bool)
@@ -83,10 +174,10 @@ class ScikitBlackHatFilter(BaseFilter):
         original = binary.copy()
 
         for _ in range(iterations):
-            binary = binary_dilation(binary)
+            binary = dilation(binary)
 
         for _ in range(iterations):
-            binary = binary_erosion(binary)
+            binary = erosion(binary)
 
         result = np.logical_xor(original, binary)
 
@@ -105,7 +196,7 @@ class ScikitBrightnessFilter(BaseFilter):
     def __str__(self) -> str:
         return 'brightness'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         gamma = self.parameter.get('gamma', 1.0)
         return exposure.adjust_gamma(image, gamma=gamma)
 
@@ -122,7 +213,7 @@ class ScikitCannyFilter(BaseFilter):
     def __str__(self) -> str:
         return 'canny'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         sigma = self.parameter.get('sigma', 1.0)
         low_threshold = self.parameter.get('low_threshold', 0.1)
         high_threshold = self.parameter.get('high_threshold', 0.2)
@@ -147,7 +238,7 @@ class ScikitCLAHEFilter(BaseFilter):
     def __str__(self) -> str:
         return 'clahe'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         clip_limit = self.parameter.get('clip_limit', 0.01)
         kernel_size = self.parameter.get('grid_size', (8, 8))
 
@@ -170,16 +261,16 @@ class ScikitClosingFilter(BaseFilter):
     def __str__(self) -> str:
         return 'closing'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         iterations = self.parameter.get('iterations', 1)
 
         binary = (image > 128).astype(bool)
 
         for _ in range(iterations):
-            binary = binary_erosion(binary)
+            binary = dilation(binary)
 
         for _ in range(iterations):
-            binary = binary_dilation(binary)
+            binary = erosion(binary)
 
         return binary.astype(np.uint8) * 255
 
@@ -196,8 +287,8 @@ class ScikitContourFilter(BaseFilter):
     def __str__(self) -> str:
         return 'contour'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
-        return measure.find_contours(image, 0.5)
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        return render_contours(image)
 
 
 class ScikitContrastFilter(BaseFilter):
@@ -212,7 +303,7 @@ class ScikitContrastFilter(BaseFilter):
     def __str__(self) -> str:
         return 'contrast'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         contrast = self.parameter.get('contrast', 1.0)
 
         adjusted = exposure.rescale_intensity(
@@ -236,7 +327,7 @@ class ScikitDBSCANFilter(BaseFilter):
     def __str__(self) -> str:
         return 'dbscan'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         eps = self.parameter.get('epsilon', 10)
         min_samples = self.parameter.get('min_samples', 5)
 
@@ -253,11 +344,12 @@ class ScikitDBSCANFilter(BaseFilter):
 
         clustered = np.array(
             [
-                COLOR[label]
+                COLOR[int(label) % len(COLOR)]
                 if label != -1 else COLOR[0]
                 for label in labels
             ]
         )
+        clustered = (clustered * 255).astype(np.uint8)
 
         if image.ndim == 2:
             return clustered.reshape(
@@ -281,7 +373,7 @@ class ScikitDifferenceOfGaussiansFilter(BaseFilter):
     def __str__(self) -> str:
         return 'difference_of_gaussians'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         sigma1 = self.parameter.get('sigma1', 1.0)
         sigma2 = self.parameter.get('sigma2', 2.0)
 
@@ -303,11 +395,8 @@ class ScikitDilationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'dilation'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
-        footprint = self.parameter.get('selem', None)
-
-        if footprint is None:
-            footprint = np.ones((3, 3), dtype=bool)
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        footprint = binary_footprint(self.parameter)
 
         binary = (image > 128).astype(bool)
         return dilation(binary, footprint=footprint).astype(np.uint8) * 255
@@ -325,11 +414,8 @@ class ScikitErosionFilter(BaseFilter):
     def __str__(self) -> str:
         return 'erosion'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
-        footprint = self.parameter.get('selem', None)
-
-        if footprint is None:
-            footprint = np.ones((3, 3), dtype=bool)
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        footprint = binary_footprint(self.parameter)
 
         binary = (image > 128).astype(bool)
         return erosion(binary, footprint=footprint).astype(np.uint8) * 255
@@ -347,7 +433,7 @@ class ScikitGaussianBlurFilter(BaseFilter):
     def __str__(self) -> str:
         return 'gaussian_blur'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         sigma = self.parameter.get('sigma', 1.0)
 
         return gaussian(image, sigma=sigma)
@@ -365,7 +451,7 @@ class ScikitHistogramEqualizationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'histogram_equalization'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         return exposure.equalize_hist(image)
 
 
@@ -381,7 +467,7 @@ class ScikitHOGFilter(BaseFilter):
     def __str__(self) -> str:
         return 'hog'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         orientations = self.parameter.get('orientation', 1)
 
         _, result = hog(
@@ -407,17 +493,19 @@ class ScikitHoughTransformFilter(BaseFilter):
     def __str__(self) -> str:
         return 'hough'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         threshold = self.parameter.get('threshold', 10)
         line_length = self.parameter.get('line_length', 5)
         line_gap = self.parameter.get('line_gap', 3)
 
-        return probabilistic_hough_line(
+        lines = probabilistic_hough_line(
             image,
             threshold=threshold,
             line_length=line_length,
             line_gap=line_gap
         )
+
+        return draw_lines(image, lines)
 
 
 class ScikitLaplacianFilter(BaseFilter):
@@ -432,7 +520,7 @@ class ScikitLaplacianFilter(BaseFilter):
     def __str__(self) -> str:
         return 'laplacian'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         return laplace(image)
 
 
@@ -448,7 +536,7 @@ class ScikitMedianBlurFilter(BaseFilter):
     def __str__(self) -> str:
         return 'median_blur'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 3)
         footprint = np.ones((kernel_size, kernel_size))
 
@@ -470,11 +558,22 @@ class ScikitMorphologicalGradientFilter(BaseFilter):
     def __str__(self) -> str:
         return 'morphological_gradient'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
-        erosion = binary_erosion(image)
-        dilation = binary_dilation(image)
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        iterations = self.parameter.get('iterations', 1)
+        footprint = binary_footprint(self.parameter)
 
-        return dilation - erosion
+        binary = (image > 128).astype(bool)
+
+        dilated = binary.copy()
+        eroded = binary.copy()
+
+        for _ in range(iterations):
+            dilated = dilation(dilated, footprint=footprint)
+
+        for _ in range(iterations):
+            eroded = erosion(eroded, footprint=footprint)
+
+        return np.logical_xor(dilated, eroded).astype(np.uint8) * 255
 
 
 class ScikitOpeningFilter(BaseFilter):
@@ -489,16 +588,16 @@ class ScikitOpeningFilter(BaseFilter):
     def __str__(self) -> str:
         return 'opening'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         iterations = self.parameter.get('iterations', 1)
 
         binary = (image > 128).astype(bool)
 
         for _ in range(iterations):
-            binary = binary_erosion(binary)
+            binary = erosion(binary)
 
         for _ in range(iterations):
-            binary = binary_dilation(binary)
+            binary = dilation(binary)
 
         return binary.astype(np.uint8) * 255
 
@@ -515,14 +614,15 @@ class ScikitORBFilter(BaseFilter):
     def __str__(self) -> str:
         return 'orb'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         orb = ORB()
 
         orb.detect_and_extract(image)
-        keypoints = orb.keypoints
-        descriptors = orb.descriptors
 
-        return keypoints, descriptors
+        if orb.keypoints is None:
+            return as_rgb(image)
+
+        return draw_keypoints(image, orb.keypoints)
 
 
 class ScikitScharrFilter(BaseFilter):
@@ -537,7 +637,7 @@ class ScikitScharrFilter(BaseFilter):
     def __str__(self) -> str:
         return 'scharr_operator'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         return scharr(image)
 
 
@@ -553,11 +653,15 @@ class ScikitSIFTFilter(BaseFilter):
     def __str__(self) -> str:
         return 'sift'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         sift = SIFT()
 
-        keypoints, descriptors = sift.detect_and_compute(image)
-        return keypoints, descriptors
+        sift.detect_and_extract(image)
+
+        if sift.keypoints is None:
+            return as_rgb(image)
+
+        return draw_keypoints(image, sift.keypoints)
 
 
 class ScikitSharpenFilter(BaseFilter):
@@ -572,7 +676,7 @@ class ScikitSharpenFilter(BaseFilter):
     def __str__(self) -> str:
         return 'sharpen'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         alpha = self.parameter.get('alpha', 1.5)
         amount = self.parameter.get('amount', 1.0)
 
@@ -591,9 +695,10 @@ class ScikitSkeletonizeFilter(BaseFilter):
     def __str__(self) -> str:
         return 'skeletonize'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         binary = (image > 0).astype(np.uint8)
-        return skeletonize(binary)
+
+        return skeletonize(binary).astype(np.uint8) * 255
 
 
 class ScikitSobelFilter(BaseFilter):
@@ -608,7 +713,7 @@ class ScikitSobelFilter(BaseFilter):
     def __str__(self) -> str:
         return 'sobel'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         return sobel(image)
 
 
@@ -624,16 +729,26 @@ class ScikitSuperpixelSegmentationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'superpixel_segmentation'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         n_segments = self.parameter.get('n_segments', 100)
         compactness = self.parameter.get('compactness', 1.0)
 
-        return slic(
+        labels = slic(
             image,
             channel_axis=None,
             n_segments=n_segments,
             compactness=compactness
         )
+
+        colored = np.zeros((*labels.shape, 3), dtype=np.uint8)
+
+        for label_id in np.unique(labels):
+            color = COLOR.get(int(label_id) % len(COLOR), (1.0, 1.0, 1.0))
+            colored[labels == label_id] = (
+                np.array(color) * 255
+            ).astype(np.uint8)
+
+        return colored
 
 
 class ScikitThresholdFilter(BaseFilter):
@@ -648,7 +763,7 @@ class ScikitThresholdFilter(BaseFilter):
     def __str__(self) -> str:
         return 'threshold'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         threshold_method = self.parameter.get('method', 'otsu')
         block_size = self.parameter.get('block_size', 35)
         offset = self.parameter.get('offset', 0)
@@ -657,9 +772,16 @@ class ScikitThresholdFilter(BaseFilter):
             threshold_value = threshold_otsu(image)
             thresholded_image = image > threshold_value
         elif threshold_method == 'local':
-            thresholded_image = threshold_local(image, block_size, offset=offset)
+            thresholded_image = image > threshold_local(
+                image,
+                block_size,
+                offset=offset
+            )
+        else:
+            message = f'Unknown threshold method: {threshold_method}'
+            raise ValueError(message)
 
-        return thresholded_image
+        return thresholded_image.astype(np.uint8) * 255
 
 
 class ScikitTopHatFilter(BaseFilter):
@@ -674,17 +796,17 @@ class ScikitTopHatFilter(BaseFilter):
     def __str__(self) -> str:
         return 'top_hat'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         iterations = self.parameter.get('iterations', 1)
 
         binary = (image > 128).astype(bool)
         original = binary.copy()
 
         for _ in range(iterations):
-            binary = binary_erosion(binary)
+            binary = erosion(binary)
 
         for _ in range(iterations):
-            binary = binary_dilation(binary)
+            binary = dilation(binary)
 
         result = np.logical_xor(original, binary)
         return result.astype(np.uint8) * 255
@@ -701,7 +823,7 @@ class ScikitWatershedFilter(BaseFilter):
     def __str__(self) -> str:
         return 'watershed'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray) -> npt.NDArray:
         marker_option = self.parameter.get('marker_option', 'peak_local_max')
         num_peaks = self.parameter.get('markers', 10)
         connectivity = self.parameter.get('connectivity', 1)
@@ -710,6 +832,7 @@ class ScikitWatershedFilter(BaseFilter):
             image = np.mean(image, axis=2)
 
         # Generate markers
+        rng = np.random.default_rng()
         distance = ndi.distance_transform_edt(image)
 
         match marker_option:
@@ -748,8 +871,8 @@ class ScikitWatershedFilter(BaseFilter):
 
                 for m in range(1, markers_count + 1):
                     x, y = (
-                        random.randint(0, image.shape[0] - 1),
-                        random.randint(0, image.shape[1] - 1)
+                        rng.integers(0, image.shape[0]),
+                        rng.integers(0, image.shape[1])
                     )
 
                     expanded_markers[x, y] = m
@@ -774,6 +897,6 @@ class ScikitWatershedFilter(BaseFilter):
             if label_id == 0:
                 continue
 
-            segmented[labels == label_id] = np.random.randint(0, 255, 3)
+            segmented[labels == label_id] = rng.integers(0, 255, 3)
 
         return segmented

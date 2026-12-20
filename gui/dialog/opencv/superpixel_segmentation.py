@@ -11,33 +11,33 @@ if TYPE_CHECKING:
 
 class OpenCVSuperpixelSegmentation(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'superpixel_segmentation'
 
         self.setWindowTitle('OpenCV: Superpixel Segmentation')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
-                'text': 'Number of Superpixels',
-                'current': 1
+                'text': 'Region Size',
+                'current': 20
             },
-            'num_superpixels_slider': {
+            'region_size_slider': {
                 'control': ControlType.SLIDER,
                 'minimum': 1,
-                'maximum': 1000,
-                'current': 1,
+                'maximum': 100,
+                'current': 20,
                 'callback': [self.push]
             }
         }
 
-        self.num_superpixels_widget = SliderWidget(metadata)
+        self.region_size_widget = SliderWidget(metadata)
 
         metadata = {
             'label': {
@@ -49,15 +49,15 @@ class OpenCVSuperpixelSegmentation(OpenCVDialog):
                 'control': ControlType.SLIDER,
                 'minimum': 1,
                 'maximum': 100,
-                'current': 1,
+                'current': 10,
                 'callback': [self.push]
             }
         }
 
         self.compactness_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.num_superpixels_widget)
-        self.layout.addWidget(self.compactness_widget)
+        self.content_layout.addWidget(self.region_size_widget)
+        self.content_layout.addWidget(self.compactness_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -65,7 +65,7 @@ class OpenCVSuperpixelSegmentation(OpenCVDialog):
             'library': self.library,
             'name': self.name,
             'parameter': {
-                'num_superpixels': self.num_superpixels_widget.slider.value(),
+                'region_size': self.region_size_widget.slider.value(),
                 'compactness': self.compactness_widget.slider.value()
             },
             'signal': 'opencv_superpixel_segmentation'

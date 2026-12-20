@@ -4,13 +4,15 @@ from gui.canvas import Canvas
 from matplotlib.backend_bases import MouseButton
 from PyQt6.QtGui import QResizeEvent
 from PyQt6.QtWidgets import (
-    QVBoxLayout,
     QScrollArea,
+    QScrollBar,
+    QVBoxLayout,
     QWidget
 )
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import numpy as np
     import numpy.typing as npt
 
     from matplotlib.axes import Axes
@@ -18,12 +20,26 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
 
+class ScrollArea(QScrollArea):
+    def __init__(self, window: ScrollableWindow):
+        super().__init__(window)
+
+        self.owner = window
+
+    def resizeEvent(self, a0: QResizeEvent | None) -> None:
+        super().resizeEvent(a0)
+
+        if a0 is not None:
+            self.owner.on_resize(a0)
+
+
 class ScrollableWindow(QWidget):
     def __init__(self, fig: Figure, ax: Axes):
         super().__init__()
 
         self.minimum = 1.0
-        self.last = None
+        self.press: tuple[float, float] | None = None
+        self.cursor_x: float | None = None
         self.zoom = 1.0
 
         self.canvas = Canvas(fig, ax)
@@ -32,14 +48,13 @@ class ScrollableWindow(QWidget):
         self.canvas.mpl_connect('button_release_event', self.on_release)
         self.canvas.mpl_connect('motion_notify_event', self.on_motion)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.resizeEvent = self.on_resize
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setWidget(self.canvas)
+        self.scroll_area = ScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setWidget(self.canvas)
 
-        self.layout = QVBoxLayout(self)
-        self.layout.addWidget(self.scroll)
-        self.setLayout(self.layout)
+        self.content_layout = QVBoxLayout(self)
+        self.content_layout.addWidget(self.scroll_area)
+        self.setLayout(self.content_layout)
 
         self.setFixedWidth(1280)
 
@@ -57,22 +72,49 @@ class ScrollableWindow(QWidget):
         image = restriction / width
         return min(maximum, image)
 
+    def horizontal_bar(self) -> QScrollBar:
+        bar = self.scroll_area.horizontalScrollBar()
+
+        if bar is None:
+            message = 'Horizontal scroll bar is unavailable'
+            raise RuntimeError(message)
+
+        return bar
+
+    def vertical_bar(self) -> QScrollBar:
+        bar = self.scroll_area.verticalScrollBar()
+
+        if bar is None:
+            message = 'Vertical scroll bar is unavailable'
+            raise RuntimeError(message)
+
+        return bar
+
+    def viewport_widget(self) -> QWidget:
+        viewport = self.scroll_area.viewport()
+
+        if viewport is None:
+            message = 'Viewport is unavailable'
+            raise RuntimeError(message)
+
+        return viewport
+
     def on_motion(self, event: MouseEvent) -> None:
-        if hasattr(self, 'press') and self.press:
+        if self.press is not None:
             x, _ = self.press
 
-            if self.x is not None:
+            if self.cursor_x is not None:
                 dx = event.x - x
-                self.x = event.x
+                self.cursor_x = event.x
 
-                scroll = self.scroll.horizontalScrollBar().value()
+                scroll = self.horizontal_bar().value()
 
                 factor = 0.5
                 scroll = scroll - int(dx * factor)
 
-                self.scroll.horizontalScrollBar().setValue(scroll)
+                self.horizontal_bar().setValue(scroll)
             else:
-                self.x = event.x
+                self.cursor_x = event.x
 
     def on_press(self, event: MouseEvent) -> None:
         if event.button == MouseButton.RIGHT:
@@ -82,8 +124,8 @@ class ScrollableWindow(QWidget):
         if event.button == MouseButton.RIGHT:
             self.press = None
 
-    def on_resize(self, event: MouseEvent) -> None:
-        viewport = self.scroll.viewport().size()
+    def on_resize(self, event: QResizeEvent) -> None:
+        viewport = self.viewport_widget().size()
         scroll = event.size().width()
 
         width = int(scroll * self.zoom)
@@ -105,12 +147,12 @@ class ScrollableWindow(QWidget):
 
             self.zoom = max(self.zoom * 0.50, self.minimum)
 
-        size = self.scroll.viewport().size()
+        size = self.viewport_widget().size()
         resize = QResizeEvent(size, size)
 
         # Calculate the center of the current viewport
-        center_x = self.scroll.viewport().width() / 2
-        center_y = self.scroll.viewport().height() / 2
+        center_x = self.viewport_widget().width() / 2
+        center_y = self.viewport_widget().height() / 2
 
         # Apply zoom and redraw
         self.on_resize(resize)
@@ -121,23 +163,27 @@ class ScrollableWindow(QWidget):
         sy = int(center_y * self.zoom - center_y)
 
         # Ensure the scroll positions are within the allowed range
-        sx = min(max(0, sx), self.scroll.horizontalScrollBar().maximum())
-        sy = min(max(0, sy), self.scroll.verticalScrollBar().maximum())
+        sx = min(max(0, sx), self.horizontal_bar().maximum())
+        sy = min(max(0, sy), self.vertical_bar().maximum())
 
         # Update the scroll positions
-        self.scroll.horizontalScrollBar().setValue(sx)
-        self.scroll.verticalScrollBar().setValue(sy)
+        self.horizontal_bar().setValue(sx)
+        self.vertical_bar().setValue(sy)
 
-    def update(self, image: npt.NDArray) -> None:
-        self.canvas.ax.clear()
+    def update_image(self, image: npt.NDArray[np.uint8]) -> None:
+        if self.canvas.image is None:
+            self.canvas.image = self.canvas.ax.matshow(
+                image,
+                aspect='auto',
+                cmap='gray',
+                interpolation=None,
+                origin='upper'
+            )
 
-        self.canvas.image = self.canvas.ax.matshow(
-            image,
-            aspect='auto',
-            cmap='gray',
-            interpolation=None,
-            origin='upper'
-        )
+            self.canvas.ax.set_axis_off()
+        else:
+            self.canvas.image.set_data(image)
 
-        self.canvas.ax.set_axis_off()
+        self.canvas.x_minimum = 0
+        self.canvas.x_maximum = image.shape[1]
         self.canvas.draw_idle()

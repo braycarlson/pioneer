@@ -1,31 +1,28 @@
 from __future__ import annotations
 
 from gui.dialog.floating import Floating
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QVBoxLayout
 )
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from datatype.parser import Parser
 
 
 class Preferences(Floating):
-    def __init__(self, parser: Parser = None):
+    saved = pyqtSignal(dict)
+
+    def __init__(self, dataset: str = '', settings: str = ''):
         super().__init__()
 
-        self.parser = parser
-
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle('Preferences')
         self.setFixedSize(400, 200)
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
 
         dlayout = QHBoxLayout()
         slayout = QHBoxLayout()
@@ -34,8 +31,8 @@ class Preferences(Floating):
         dlabel = QLabel('Dataset:')
         slabel = QLabel('Settings:')
 
-        self.dataset = QLineEdit()
-        self.settings = QLineEdit()
+        self.dataset = QLineEdit(dataset)
+        self.settings = QLineEdit(settings)
 
         self.dataset.setReadOnly(True)
         self.settings.setReadOnly(True)
@@ -55,12 +52,6 @@ class Preferences(Floating):
         dlayout.addWidget(dbrowse)
         slayout.addWidget(sbrowse)
 
-        dataset = str(self.parser.dataset)
-        settings = str(self.parser.settings)
-
-        self.dataset.setText(dataset)
-        self.settings.setText(settings)
-
         self.save = QPushButton('Save')
         self.cancel = QPushButton('Cancel')
 
@@ -72,41 +63,38 @@ class Preferences(Floating):
         group.addWidget(self.save)
         group.addWidget(self.cancel)
 
-        self.layout.addLayout(dlayout)
-        self.layout.addLayout(slayout)
-        self.layout.addLayout(group)
-
-        self.setLayout(self.layout)
+        self.content_layout.addLayout(dlayout)
+        self.content_layout.addLayout(slayout)
+        self.content_layout.addLayout(group)
 
     def on_cancel(self) -> None:
-        self.exit.emit(True)
+        self.close()
 
     def on_dbrowse(self) -> None:
-        dialog = QFileDialog()
-        dialog.setFileMode(QFileDialog.FileMode.Directory)
-
-        if dialog.exec() == QFileDialog.DialogCode.Accepted:
-            path, *_ = dialog.selectedFiles()
-            self.dataset.setText(path)
-
-    def on_save(self) -> None:
-        settings = {
-            'dataset': self.dataset.text(),
-            'settings': self.settings.text(),
-        }
-
-        self.parser.save(settings)
-
-        QMessageBox.information(
+        directory = QFileDialog.getExistingDirectory(
             self,
-            'Success',
-            'Preferences saved.'
+            'Dataset',
+            self.dataset.text()
         )
 
-    def on_sbrowse(self) -> None:
-        dialog = QFileDialog()
-        dialog.setFileMode(QFileDialog.FileMode.Directory)
+        if directory:
+            self.dataset.setText(directory)
 
-        if dialog.exec() == QFileDialog.DialogCode.Accepted:
-            path, *_ = dialog.selectedFiles()
-            self.settings.setText(path)
+    def on_save(self) -> None:
+        data = {
+            'dataset': self.dataset.text(),
+            'settings': self.settings.text()
+        }
+
+        self.saved.emit(data)
+        self.close()
+
+    def on_sbrowse(self) -> None:
+        directory = QFileDialog.getExistingDirectory(
+            self,
+            'Settings',
+            self.settings.text()
+        )
+
+        if directory:
+            self.settings.setText(directory)

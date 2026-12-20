@@ -35,32 +35,31 @@ class ControlFactory:
     ) -> QWidget:
         control = parameter.get('control')
 
-        match control:
-            case ControlType.CHECKBOX:
-                return ControlFactory.create_checkbox(parameter)
-            case ControlType.COMBOBOX:
-                return ControlFactory.create_combobox(parameter)
-            case ControlType.FLOAT_SLIDER:
-                return ControlFactory.create_float_slider(parameter)
-            case ControlType.LABEL:
-                return ControlFactory.create_label(parameter)
-            case ControlType.ODD_SLIDER:
-                return ControlFactory.create_odd_slider(parameter)
-            case ControlType.SLIDER:
-                return ControlFactory.create_slider(parameter)
-            case ControlType.SPINBOX:
-                return ControlFactory.create_spinbox(parameter)
-            case _:
-                return None
+        builders = {
+            ControlType.CHECKBOX: ControlFactory.create_checkbox,
+            ControlType.COMBOBOX: ControlFactory.create_combobox,
+            ControlType.FLOAT_SLIDER: ControlFactory.create_float_slider,
+            ControlType.LABEL: ControlFactory.create_label,
+            ControlType.ODD_SLIDER: ControlFactory.create_odd_slider,
+            ControlType.SLIDER: ControlFactory.create_slider,
+            ControlType.SPINBOX: ControlFactory.create_spinbox
+        }
+
+        builder = builders.get(control)
+
+        if builder is None:
+            message = f'Unknown control type: {control}'
+            raise ValueError(message)
+
+        return builder(parameter)
 
     @staticmethod
     def create(
         parameter: dict[str, Any]
-    ) -> QWidget:
+    ) -> list[Any]:
         widget = []
 
-        for name in parameter:
-            metadata = parameter[name]
+        for metadata in parameter.values():
             control = ControlFactory.create_control(metadata)
             widget.append(control)
 
@@ -71,7 +70,7 @@ class ControlFactory:
         parameter: dict[str, Any]
     ) -> QCheckBox:
         checked = parameter.get('default', False)
-        text = parameter.get('text', None)
+        text = parameter.get('text')
 
         checkbox = QCheckBox(text)
         checkbox.setChecked(checked)
@@ -115,10 +114,10 @@ class ControlFactory:
         step = parameter.get('step', 0.01)
 
         slider = FloatSlider()
+        slider.setSingleStep(step)
         slider.setMinimum(minimum)
         slider.setMaximum(maximum)
         slider.setValue(current)
-        slider.setSingleStep(step)
 
         function = parameter.get('callback')
 
@@ -133,7 +132,7 @@ class ControlFactory:
     def create_label(
         parameter: dict[str, Any]
     ) -> QLabel:
-        text = parameter.get('text', None)
+        text = parameter.get('text')
         current = parameter.get('current')
 
         label = QLabel(text)
@@ -148,7 +147,7 @@ class ControlFactory:
     @staticmethod
     def create_odd_slider(
         parameter: dict[str, Any]
-    ) -> FloatSlider:
+    ) -> OddSlider:
         minimum = parameter.get('minimum', 1)
         maximum = parameter.get('maximum', 99)
         current = parameter.get('current', 1)

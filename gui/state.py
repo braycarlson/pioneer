@@ -3,37 +3,37 @@ from __future__ import annotations
 import hashlib
 import json
 
-from gui.panel import FilterItem
+from constant import PREVIEW_CACHE_BUDGET
 from filter.factory import FilterFactory
-from PyQt6.QtCore import QObject, pyqtSignal
+from filter.utility import as_uint8
+from gui.filter import FilterItem
+from gui.preview import PreviewCache
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import numpy as np
     import numpy.typing as npt
+    from typing_extensions import Any
 
 
-class ImageState(QObject):
-    refresh = pyqtSignal()
-
-    def __init__(self, original: npt.NDArray = None):
-        super().__init__()
-
-        self.cache = {}
-        self.mapping = {}
-        self.original = original
-        self.image = original.copy()
-        self.filter = []
+class ImageState:
+    def __init__(self, original: npt.NDArray[np.uint8]):
+        self.filter: list[FilterItem] = []
+        self.image: npt.NDArray[np.uint8] = original.copy()
+        self.original: npt.NDArray[np.uint8] = original
+        self.preview = PreviewCache(PREVIEW_CACHE_BUDGET)
 
     def _apply_and_cache(self) -> None:
         key = self._generate_key(self.filter)
+        image = self.preview.get(key)
 
-        if key in self.cache:
-            self.image = self.cache[key].copy()
-        else:
-            self.apply_filter()
-            self.cache[key] = self.image.copy()
+        if image is not None:
+            self.image = image
 
-        self.refresh.emit()
+            return
+
+        self.apply_filter()
+        self.preview.put(key, self.image)
 
     def _generate_key(self, items: list[FilterItem]) -> str:
         # Generate a cache key for the current state including the edited filter
@@ -45,8 +45,8 @@ class ImageState(QObject):
         string = json.dumps(identifier, sort_keys=True).encode()
         return hashlib.md5(string).hexdigest()
 
-    def _update_filter(self, data: dict[str, float | str]) -> list[FilterItem]:
-        collection = []
+    def _update_filter(self, data: dict[str, Any]) -> list[FilterItem]:
+        collection: list[FilterItem] = []
 
         identifier = data.get('identifier')
 
@@ -54,73 +54,17 @@ class ImageState(QObject):
             if item.identifier == identifier:
                 is_visible = item.is_visible
 
-                item = FilterItem(data)
+                item = FilterItem.from_data(data)
                 item.is_visible = is_visible
 
             collection.append(item)
 
         if not any(item.identifier == identifier for item in self.filter):
-            collection.append(FilterItem(data))
+            collection.append(FilterItem.from_data(data))
 
         return collection
 
-    def _update_mapping(self, key: str, items: list[FilterItem]) -> None:
-        for item in items:
-            if item.identifier not in self.mapping:
-                self.mapping[item.identifier] = set()
-
-            self.mapping[item.identifier].add(key)
-
-    def apply_filter(self) -> None:
-        if self.original is None:
-            return
-
-        self.image = self.original.copy()
-
-        for item in self.filter:
-            if item.is_visible:
-                data = {
-                    'identifier': item.identifier,
-                    'library': item.library,
-                    'name': item.name,
-                    'parameter': item.parameter
-                }
-
-                instance = FilterFactory.create_filter(data)
-                self.image = instance.apply(self.image)
-
-        self.refresh.emit()
-
-    def preview_filter(self, data: dict[str, float | str]) -> npt.NDArray:
-        if self.original is None:
-            return None
-
-        items = self._update_filter(data)
-        key = self._generate_key(items)
-        self._update_mapping(key, items)
-
-        if key in self.cache:
-            return self.cache[key].copy()
-
-        preview = self.original.copy()
-
-        for item in items:
-            if item.is_visible:
-                data = {
-                    'identifier': item.identifier,
-                    'library': item.library,
-                    'name': item.name,
-                    'parameter': item.parameter
-                }
-
-                instance = FilterFactory.create_filter(data)
-                preview = instance.apply(preview)
-
-        self.cache[key] = preview.copy()
-
-        return preview
-
-    def add_filter(self, data: dict[str: float | str]) -> None:
+    def add_filter(self, data: dict[str, Any]) -> None:
         identifier = data.get('identifier')
 
         item = next(
@@ -128,22 +72,41 @@ class ImageState(QObject):
             None
         )
 
-        if item:
-            item.parameter = data.get('parameter', item.parameter)
+        if item is not None:
+            parameter = data.get('parameter')
+
+            if isinstance(parameter, dict):
+                item.parameter = parameter
         else:
-            item = FilterItem(data)
+            item = FilterItem.from_data(data)
             self.filter.append(item)
 
         self._apply_and_cache()
 
+    def apply_filter(self) -> None:
+        self.image = self.original.copy()
+
+        for item in self.filter:
+            if item.is_visible:
+                instance = FilterFactory.create_filter(item.to_data())
+                self.image = as_uint8(instance.apply(self.image))
+
+    def preview_plan(
+        self,
+        data: dict[str, Any]
+    ) -> tuple[str, list[dict[str, Any]]]:
+        items = self._update_filter(data)
+        key = self._generate_key(items)
+        plan = []
+
+        for item in items:
+            entry = item.to_data()
+            entry['is_visible'] = item.is_visible
+            plan.append(entry)
+
+        return key, plan
+
     def remove_filter(self, identifier: str) -> None:
-        if identifier in self.mapping:
-            for key in self.mapping[identifier]:
-                if key in self.cache:
-                    del self.cache[key]
-
-            del self.mapping[identifier]
-
         self.filter = [
             item
             for item in self.filter
@@ -160,9 +123,12 @@ class ImageState(QObject):
 
         self._apply_and_cache()
 
-    def update_filter(self, data: dict[str: float | str]) -> None:
+    def update_filter(self, data: dict[str, Any]) -> None:
         identifier = data.get('identifier')
         parameter = data.get('parameter')
+
+        if not isinstance(parameter, dict):
+            return
 
         for item in self.filter:
             if item.identifier == identifier:

@@ -9,14 +9,13 @@ if TYPE_CHECKING:
 
 class ScikitSkeletonize(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'skeletonize'
 
         self.setWindowTitle('Scikit: Skeletonization')
 
-        self.create()
         self.setup()
 
     def send(self) -> dict[str, Any]:

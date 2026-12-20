@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitGaussian(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'gaussian'
 
         self.setWindowTitle('Scikit: Gaussian Blur')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -39,7 +39,7 @@ class ScikitGaussian(ScikitDialog):
 
         self.sigma_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.sigma_widget)
+        self.content_layout.addWidget(self.sigma_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -49,5 +49,5 @@ class ScikitGaussian(ScikitDialog):
             'parameter': {
                 'sigma': self.sigma_widget.slider.value(),
             },
-            'signal': 'scikit_gaussian_blur'
+            'signal': 'scikit_gaussian'
         }

@@ -9,14 +9,13 @@ if TYPE_CHECKING:
 
 class OpenCVSkeletonize(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'skeletonize'
 
         self.setWindowTitle('OpenCV: Skeletonization')
 
-        self.create()
         self.setup()
 
     def send(self) -> dict[str, Any]:

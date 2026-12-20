@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class OpenCVBrightness(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'brightness'
 
         self.setWindowTitle('OpenCV: Brightness')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -39,7 +39,7 @@ class OpenCVBrightness(OpenCVDialog):
 
         self.brightness_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.brightness_widget)
+        self.content_layout.addWidget(self.brightness_widget)
 
     def send(self) -> dict[str, Any]:
         return {

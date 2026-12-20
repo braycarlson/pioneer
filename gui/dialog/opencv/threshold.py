@@ -10,21 +10,21 @@ if TYPE_CHECKING:
 
 class OpenCVThreshold(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'threshold'
 
         self.setWindowTitle('OpenCV: Threshold')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.threshold_widget = ThresholdWidget(callback)
 
-        self.layout.addWidget(self.threshold_widget)
+        self.content_layout.addWidget(self.threshold_widget)
 
     def send(self) -> dict[str, Any]:
         return {

@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitThreshold(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'threshold'
 
         self.setWindowTitle('Scikit: Threshold')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -59,9 +59,9 @@ class ScikitThreshold(ScikitDialog):
 
         self.offset_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.method_widget)
-        self.layout.addWidget(self.block_size_widget)
-        self.layout.addWidget(self.offset_widget)
+        self.content_layout.addWidget(self.method_widget)
+        self.content_layout.addWidget(self.block_size_widget)
+        self.content_layout.addWidget(self.offset_widget)
 
     def on_method_change(self) -> None:
         method = self.method_widget.combobox.currentData()

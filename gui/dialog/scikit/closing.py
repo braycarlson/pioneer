@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from gui.dialog.factory import ControlType
 from gui.dialog.scikit.dialog import ScikitDialog
 from gui.dialog.widget import IterationWidget
 from typing import TYPE_CHECKING
@@ -11,21 +10,21 @@ if TYPE_CHECKING:
 
 class ScikitClosing(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'closing'
 
         self.setWindowTitle('Scikit: Closing')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.iteration_widget = IterationWidget(callback)
 
-        self.layout.addWidget(self.iteration_widget)
+        self.content_layout.addWidget(self.iteration_widget)
 
     def send(self) -> dict[str, Any]:
         return {

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from abc import abstractmethod
+from constant import ICON
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtGui import QCloseEvent, QGuiApplication, QIcon
+from PyQt6.QtGui import QCloseEvent, QGuiApplication, QIcon, QShowEvent
 from PyQt6.QtWidgets import (
     QPushButton,
     QHBoxLayout,
@@ -19,33 +19,33 @@ class Floating(QWidget):
     def __init__(self):
         super().__init__()
 
-        self.icon = QIcon('asset/avs.png')
+        self.icon = QIcon(ICON.as_posix())
         self.setWindowIcon(self.icon)
 
-    def geometry(self) -> None:
-        screen = (
-            QGuiApplication
-            .primaryScreen()
-            .availableGeometry()
-        )
+    def center(self) -> None:
+        screen = QGuiApplication.primaryScreen()
 
-        self.screen_width = screen.width()
-        self.screen_height = screen.height()
+        if screen is None:
+            return
 
-        self.window_width = self.width()
-        self.window_height = self.height()
+        geometry = screen.availableGeometry()
 
-        self.wt = (self.screen_width - self.window_width) / 2
-        self.ht = (self.screen_height - self.window_height) / 2
-        self.wb = self.window_width
-        self.hb = self.window_height
+        screen_width = geometry.width()
+        screen_height = geometry.height()
+
+        window_width = self.width()
+        window_height = self.height()
+
+        wt = (screen_width - window_width) / 2
+        ht = (screen_height - window_height) / 2
 
         self.setGeometry(
-            int(self.wt),
-            int(self.ht),
-            int(self.wb),
-            int(self.hb)
+            int(wt),
+            int(ht),
+            int(window_width),
+            int(window_height)
         )
+
 
 class Dialog(Floating):
     apply = pyqtSignal(dict)
@@ -53,11 +53,13 @@ class Dialog(Floating):
     preview = pyqtSignal(dict)
     terminate = pyqtSignal(dict)
 
-    def __init__(self):
+    def __init__(self, identifier: str):
         super().__init__()
 
+        self.identifier = identifier
         self.setFixedWidth(350)
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
+        self.closed = False
 
     def setup(self) -> None:
         group = QHBoxLayout()
@@ -71,30 +73,53 @@ class Dialog(Floating):
         group.addWidget(self.apply_button)
         group.addWidget(self.cancel_button)
 
-        self.layout.addStretch(1)
+        self.content_layout.addStretch(1)
         self.adjustSize()
-        self.layout.addSpacing(40)
-        self.layout.addLayout(group)
+        self.content_layout.addSpacing(40)
+        self.content_layout.addLayout(group)
+
+    def _close(self) -> None:
+        self.closed = True
+        self.close()
+
+    def closeEvent(self, a0: QCloseEvent | None) -> None:
+        if a0 is None:
+            return
+
+        if not self.closed:
+            data = self.send()
+
+            self.closed = True
+
+            self.terminate.emit(data)
+
+        a0.accept()
 
     def on_apply(self) -> None:
         data = self.send()
+
+        self._close()
+
         self.apply.emit(data)
 
-        self.close()
-
     def on_cancel(self) -> None:
-        self.close()
+        data = self.send()
 
-    def push(self) -> dict[str, Any]:
+        self._close()
+
+        self.cancel.emit(data)
+
+    def push(self) -> None:
         data = self.send()
         self.preview.emit(data)
 
-    @abstractmethod
     def send(self) -> dict[str, Any]:
         raise NotImplementedError
 
-    def closeEvent(self, event: QCloseEvent) -> None:
-        data = self.send()
-        self.terminate.emit(data)
+    def showEvent(self, a0: QShowEvent | None) -> None:
+        if a0 is None:
+            return
 
-        event.accept()
+        self.closed = False
+
+        super().showEvent(a0)

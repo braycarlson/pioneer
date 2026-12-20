@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-import uuid
-
 from gui.about import About
-from gui.dialog.manager import DialogManager
 from gui.menu.composite import CompositeMenu
 from gui.menu.opencv import OpenCVMenu
 from gui.menu.pillow import PILMenu
 from gui.menu.scikit import ScikitMenu
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QAction
-from PyQt6.QtWidgets import QMenuBar
+from PyQt6.QtWidgets import (
+    QMenu,
+    QMenuBar
+)
 
 
 class Menu(QMenuBar):
@@ -23,31 +23,27 @@ class Menu(QMenuBar):
     settings = pyqtSignal()
     preferences = pyqtSignal()
 
-    # Dialog
-    dialog_filter_preview = pyqtSignal(dict)
-    dialog_filter_applied = pyqtSignal(dict)
-    dialog_filter_canceled = pyqtSignal(dict)
+    # Filter
+    filter_requested = pyqtSignal(str)
 
     def __init__(self):
         super().__init__()
 
-        self.manager = DialogManager()
-
         # File
-        file = self.addMenu('&File')
+        file = self.add_menu('&File')
 
         browse = QAction('Browse', parent=self)
         browse.triggered.connect(self.on_click_browse)
 
-        exit = QAction('Exit', parent=self)
-        exit.triggered.connect(self.on_click_exit)
+        exit_action = QAction('Exit', parent=self)
+        exit_action.triggered.connect(self.on_click_exit)
 
         save = QAction('Save', parent=self)
         save.triggered.connect(self.on_click_save)
 
         file.addAction(browse)
         file.addAction(save)
-        file.addAction(exit)
+        file.addAction(exit_action)
 
         # Composite
         self.composite = CompositeMenu(self)
@@ -66,7 +62,7 @@ class Menu(QMenuBar):
         self.addMenu(self.scikit)
 
         # Options
-        options = self.addMenu('&Options')
+        options = self.add_menu('&Options')
 
         settings = QAction('Settings', parent=self)
         settings.triggered.connect(self.on_click_settings)
@@ -74,35 +70,23 @@ class Menu(QMenuBar):
         options.addAction(settings)
 
         # Help
-        help = self.addMenu("&Help")
+        help_menu = self.add_menu('&Help')
 
-        self.about = None
-        self.current = None
+        self.about: About | None = None
 
         about = QAction('About', parent=self)
         about.triggered.connect(self.on_click_about)
 
-        help.addAction(about)
+        help_menu.addAction(about)
 
-    def on_preview(self, signal: str) -> None:
-        if self.current is not None:
-            self.current.activateWindow()
-        else:
-            tid = self.parent().tab.identifier
+    def add_menu(self, title: str) -> QMenu:
+        menu = self.addMenu(title)
 
-            unique = uuid.uuid4()
-            fid = str(unique)
+        if menu is None:
+            message = f'Could not create menu: {title}'
+            raise RuntimeError(message)
 
-            self.current = self.manager.get(tid, signal, fid)
-            self.current.preview.connect(self.dialog_filter_preview.emit)
-            self.current.apply.connect(self.dialog_filter_applied.emit)
-            self.current.cancel.connect(self.dialog_filter_canceled.emit)
-            self.current.cancel.connect(self.on_exit_current)
-            self.current.terminate.connect(self.dialog_filter_canceled.emit)
-            self.current.terminate.connect(self.on_exit_current)
-
-            self.current.geometry()
-            self.current.show()
+        return menu
 
     def on_click_about(self) -> None:
         if self.about is not None:
@@ -111,7 +95,7 @@ class Menu(QMenuBar):
             self.about = About()
             self.about.terminate.connect(self.on_exit_about)
 
-            self.about.geometry()
+            self.about.center()
             self.about.show()
 
     def on_click_browse(self) -> None:
@@ -132,7 +116,5 @@ class Menu(QMenuBar):
 
         self.about = None
 
-    def on_exit_current(self) -> None:
-        if self.current is not None:
-            self.current.close()
-            self.current = None
+    def on_preview(self, signal: str) -> None:
+        self.filter_requested.emit(signal)

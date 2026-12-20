@@ -9,14 +9,13 @@ if TYPE_CHECKING:
 
 class ScikitHistogramEqualization(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'histogram_equalization'
 
         self.setWindowTitle('Scikit: Histogram Equalization')
 
-        self.create()
         self.setup()
 
     def send(self) -> dict[str, Any]:

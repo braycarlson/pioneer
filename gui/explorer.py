@@ -13,8 +13,8 @@ class FileExplorer(QWidget):
     def __init__(self):
         super().__init__()
 
-        self.layout = QHBoxLayout()
-        self.setLayout(self.layout)
+        self.content_layout = QHBoxLayout()
+        self.setLayout(self.content_layout)
 
         self.box = QComboBox()
 
@@ -32,7 +32,7 @@ class FileExplorer(QWidget):
 
         self.button.setFixedWidth(100)
 
-        self.layout.addWidget(self.box)
-        self.layout.addWidget(self.button)
+        self.content_layout.addWidget(self.box)
+        self.content_layout.addWidget(self.button)
 
         self.setFixedHeight(50)

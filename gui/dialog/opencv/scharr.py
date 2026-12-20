@@ -13,17 +13,17 @@ if TYPE_CHECKING:
 
 class OpenCVScharrOperator(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'scharr'
 
         self.setWindowTitle('OpenCV: Scharr Operator')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -33,7 +33,7 @@ class OpenCVScharrOperator(OpenCVDialog):
             'dx_slider': {
                 'control': ControlType.SLIDER,
                 'minimum': 0,
-                'maximum': 2,
+                'maximum': 1,
                 'current': 1,
                 'callback': [self.push]
             }
@@ -50,8 +50,8 @@ class OpenCVScharrOperator(OpenCVDialog):
             'dy_slider': {
                 'control': ControlType.SLIDER,
                 'minimum': 0,
-                'maximum': 2,
-                'current': 1,
+                'maximum': 1,
+                'current': 0,
                 'callback': [self.push]
             }
         }
@@ -112,11 +112,11 @@ class OpenCVScharrOperator(OpenCVDialog):
 
         self.border_type_widget = ComboboxWidget(metadata)
 
-        self.layout.addWidget(self.dx_widget)
-        self.layout.addWidget(self.dy_widget)
-        self.layout.addWidget(self.scale_widget)
-        self.layout.addWidget(self.delta_widget)
-        self.layout.addWidget(self.border_type_widget)
+        self.content_layout.addWidget(self.dx_widget)
+        self.content_layout.addWidget(self.dy_widget)
+        self.content_layout.addWidget(self.scale_widget)
+        self.content_layout.addWidget(self.delta_widget)
+        self.content_layout.addWidget(self.border_type_widget)
 
     def send(self) -> dict[str, Any]:
         return {

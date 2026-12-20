@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitHough(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'hough'
 
         self.setWindowTitle('Scikit: Hough Transform')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -73,9 +73,9 @@ class ScikitHough(ScikitDialog):
 
         self.line_gap_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.threshold_widget)
-        self.layout.addWidget(self.line_length_widget)
-        self.layout.addWidget(self.line_gap_widget)
+        self.content_layout.addWidget(self.threshold_widget)
+        self.content_layout.addWidget(self.line_length_widget)
+        self.content_layout.addWidget(self.line_gap_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -87,5 +87,5 @@ class ScikitHough(ScikitDialog):
                 'line_length': self.line_length_widget.slider.value(),
                 'line_gap': self.line_gap_widget.slider.value(),
             },
-            'signal': 'scikit_hough_transform'
+            'signal': 'scikit_hough'
         }

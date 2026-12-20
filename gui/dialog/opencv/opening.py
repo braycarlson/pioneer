@@ -10,21 +10,21 @@ if TYPE_CHECKING:
 
 class OpenCVOpening(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'opening'
 
         self.setWindowTitle('OpenCV: Opening')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.kernel_size_widget = KernelWidget(callback)
 
-        self.layout.addWidget(self.kernel_size_widget)
+        self.content_layout.addWidget(self.kernel_size_widget)
 
     def send(self) -> dict[str, Any]:
         return {

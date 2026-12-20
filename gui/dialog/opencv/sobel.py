@@ -13,17 +13,17 @@ if TYPE_CHECKING:
 
 class OpenCVSobel(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'sobel'
 
         self.setWindowTitle('OpenCV: Sobel Edge Detection')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -79,10 +79,10 @@ class OpenCVSobel(OpenCVDialog):
         callback = [self.push]
         self.kernel_size_widget = KernelWidget(callback)
 
-        self.layout.addWidget(self.destination_depth_widget)
-        self.layout.addWidget(self.dx_widget)
-        self.layout.addWidget(self.dy_widget)
-        self.layout.addWidget(self.kernel_size_widget)
+        self.content_layout.addWidget(self.destination_depth_widget)
+        self.content_layout.addWidget(self.dx_widget)
+        self.content_layout.addWidget(self.dy_widget)
+        self.content_layout.addWidget(self.kernel_size_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -90,7 +90,9 @@ class OpenCVSobel(OpenCVDialog):
             'library': self.library,
             'name': self.name,
             'parameter': {
-                'destination_depth': self.destination_depth_widget.combobox.currentData(),
+                'destination_depth': (
+                    self.destination_depth_widget.combobox.currentData()
+                ),
                 'dx': self.dx_widget.slider.value(),
                 'dy': self.dy_widget.slider.value(),
                 'kernel_size': self.kernel_size_widget.slider.value()

@@ -4,9 +4,10 @@ import cv2
 
 from gui.dialog.factory import ControlFactory, ControlType
 from PyQt6.QtWidgets import QFrame, QVBoxLayout, QWidget
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
     from typing_extensions import Any
 
 
@@ -16,12 +17,12 @@ class ComboboxWidget(QWidget):
 
         self.metadata = metadata
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
 
         self.label, self.combobox = ControlFactory.create(metadata)
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(3)
-        self.layout.addWidget(self.combobox)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(3)
+        self.content_layout.addWidget(self.combobox)
 
 
 class FloatSliderWidget(QWidget):
@@ -30,19 +31,17 @@ class FloatSliderWidget(QWidget):
 
         self.metadata = metadata
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
         self.label, self.slider = ControlFactory.create(metadata)
         self.slider.valueChanged.connect(self.on_label_text_change)
 
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(5)
-        self.layout.addWidget(self.slider)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(5)
+        self.content_layout.addWidget(self.slider)
 
     def on_label_text_change(self, amount: float) -> None:
-        normalize = amount / 100
-
-        text = self.metadata.get('label').get('text')
-        self.label.setText(f"{text}: {normalize:.2f}")
+        text = self.metadata['label']['text']
+        self.label.setText(f"{text}: {amount:.2f}")
 
 
 class HorizontalRuleWidget(QFrame):
@@ -54,7 +53,7 @@ class HorizontalRuleWidget(QFrame):
 
 
 class KernelWidget(QWidget):
-    def __init__(self, callback: list[Callable] | None = None):
+    def __init__(self, callback: Sequence[Callable[..., None]] | None = None):
         super().__init__()
 
         self.callback = callback
@@ -63,30 +62,30 @@ class KernelWidget(QWidget):
             'label': {
                 'control': ControlType.LABEL,
                 'text': 'Kernel Size',
-                'current': 1
+                'current': 3
             },
             'slider': {
                 'control': ControlType.ODD_SLIDER,
                 'minimum': 1,
                 'maximum': 99,
-                'current': 1,
+                'current': 3,
                 'callback': self.callback
             }
         }
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
         self.label, self.slider = ControlFactory.create(self.metadata)
         self.slider.value_changed.connect(self.on_label_text_change)
 
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(3)
-        self.layout.addWidget(self.slider)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(3)
+        self.content_layout.addWidget(self.slider)
 
-        left, _, right, _ = self.layout.getContentsMargins()
-        self.layout.setContentsMargins(left, 0, right, 0)
+        left, _, right, _ = self.content_layout.getContentsMargins()
+        self.content_layout.setContentsMargins(left, 0, right, 0)
 
     def on_label_text_change(self, amount: int) -> None:
-        text = self.metadata.get('label').get('text')
+        text = self.metadata['label']['text']
         self.label.setText(f"{text}: {amount}")
 
 
@@ -96,19 +95,19 @@ class SimpleKernelWidget(QWidget):
 
         self.metadata = metadata
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
         self.label, self.slider = ControlFactory.create(metadata)
         self.slider.value_changed.connect(self.on_label_text_change)
 
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(3)
-        self.layout.addWidget(self.slider)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(3)
+        self.content_layout.addWidget(self.slider)
 
-        left, _, right, _ = self.layout.getContentsMargins()
-        self.layout.setContentsMargins(left, 0, right, 0)
+        left, _, right, _ = self.content_layout.getContentsMargins()
+        self.content_layout.setContentsMargins(left, 0, right, 0)
 
     def on_label_text_change(self, amount: int) -> None:
-        text = self.metadata.get('label').get('text')
+        text = self.metadata['label']['text']
         self.label.setText(f"{text}: {amount}")
 
 
@@ -118,16 +117,16 @@ class SliderWidget(QWidget):
 
         self.metadata = metadata
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
         self.label, self.slider = ControlFactory.create(metadata)
         self.slider.valueChanged.connect(self.on_label_text_change)
 
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(5)
-        self.layout.addWidget(self.slider)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(5)
+        self.content_layout.addWidget(self.slider)
 
     def on_label_text_change(self, amount: int) -> None:
-        text = self.metadata.get('label').get('text')
+        text = self.metadata['label']['text']
         self.label.setText(f"{text}: {amount}")
 
 
@@ -137,16 +136,16 @@ class SpinboxWidget(QWidget):
 
         self.metadata = metadata
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
         self.label, self.spinbox = ControlFactory.create(metadata)
 
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(5)
-        self.layout.addWidget(self.spinbox)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(5)
+        self.content_layout.addWidget(self.spinbox)
 
 
 class IterationWidget(QWidget):
-    def __init__(self, callback: list[Callable] | None = None):
+    def __init__(self, callback: Sequence[Callable[..., None]] | None = None):
         super().__init__()
 
         self.callback = callback
@@ -166,26 +165,26 @@ class IterationWidget(QWidget):
             },
         }
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
         self.label, self.slider = ControlFactory.create(self.metadata)
         self.slider.valueChanged.connect(self.on_label_text_change)
 
-        self.layout.addWidget(self.label)
-        self.layout.addSpacing(5)
-        self.layout.addWidget(self.slider)
+        self.content_layout.addWidget(self.label)
+        self.content_layout.addSpacing(5)
+        self.content_layout.addWidget(self.slider)
 
     def on_label_text_change(self, amount: int) -> None:
-        text = self.metadata.get('label').get('text')
+        text = self.metadata['label']['text']
         self.label.setText(f"{text}: {amount}")
 
 
 class ThresholdWidget(QWidget):
-    def __init__(self, callback: list[Callable] | None = None):
+    def __init__(self, callback: Sequence[Callable[..., None]] | None = None):
         super().__init__()
 
         self.callback = callback
 
-        self.layout = QVBoxLayout(self)
+        self.content_layout = QVBoxLayout(self)
 
         self.metadata = {
             'combobox_label': {
@@ -272,22 +271,22 @@ class ThresholdWidget(QWidget):
         self.adaptive_layout.setContentsMargins(0, 0, 0, 0)
         self.adaptive_layout.addSpacing(10)
         self.adaptive_layout.addWidget(self.block_size_label)
-        self.threshold_layout.addSpacing(3)
+        self.adaptive_layout.addSpacing(3)
         self.adaptive_layout.addWidget(self.block_size_spinbox)
         self.adaptive_layout.addSpacing(10)
         self.adaptive_layout.addWidget(self.c_label)
-        self.threshold_layout.addSpacing(3)
+        self.adaptive_layout.addSpacing(3)
         self.adaptive_layout.addWidget(self.c_spinbox)
         self.adaptive_layout.addSpacing(10)
 
-        self.layout.addWidget(self.threshold_type_combobox_label)
-        self.layout.addWidget(self.threshold_type_combobox)
-        self.layout.addSpacing(10)
-        self.layout.addWidget(self.threshold_widget)
-        self.layout.addWidget(self.adaptive_widget)
+        self.content_layout.addWidget(self.threshold_type_combobox_label)
+        self.content_layout.addWidget(self.threshold_type_combobox)
+        self.content_layout.addSpacing(10)
+        self.content_layout.addWidget(self.threshold_widget)
+        self.content_layout.addWidget(self.adaptive_widget)
 
-        left, _, right, _ = self.layout.getContentsMargins()
-        self.layout.setContentsMargins(left, 0, right, 0)
+        left, _, right, _ = self.content_layout.getContentsMargins()
+        self.content_layout.setContentsMargins(left, 0, right, 0)
 
         self.threshold_widget.show()
         self.adaptive_widget.hide()
@@ -310,4 +309,7 @@ class ThresholdWidget(QWidget):
             self.adaptive_widget.hide()
             self.threshold_widget.show()
 
-        self.parent().adjustSize()
+        parent = self.parentWidget()
+
+        if parent is not None:
+            parent.adjustSize()

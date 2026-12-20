@@ -1,0 +1,15 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+    "lsp": {
+        "tigerstyle": {
+            "command": [
+                "tigerstyle-lsp",
+                "server"
+            ],
+            "extensions": [
+                ".py",
+                ".pyi"
+            ]
+        }
+    }
+}

@@ -3,16 +3,17 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 
 from PyQt6.QtWidgets import QSizePolicy
-from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
+    from matplotlib.image import AxesImage
 
 
 class Canvas(FigureCanvasQTAgg):
-    def __init__(self, figure: Figure = None, ax: Axes = None):
+    def __init__(self, figure: Figure, ax: Axes):
         super().__init__(figure)
 
         self.setSizePolicy(
@@ -21,11 +22,11 @@ class Canvas(FigureCanvasQTAgg):
         )
 
         self.ax = ax
-        self.callback = None
+        self.callback: int | None = None
         self.figure = figure
-        self.image = None
+        self.image: AxesImage | None = None
 
-        self.figure.set_tight_layout(True)
+        self.figure.set_layout_engine('tight')
 
         self.figure.patch.set_facecolor('#222222')
         self.ax.patch.set_facecolor('#222222')

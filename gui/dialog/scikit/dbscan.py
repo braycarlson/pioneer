@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitDBSCAN(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'dbscan'
 
         self.setWindowTitle('Scikit: DBSCAN')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -30,9 +30,9 @@ class ScikitDBSCAN(ScikitDialog):
             },
             'slider': {
                 'control': ControlType.FLOAT_SLIDER,
-                'minimum': 0.0,
+                'minimum': 0.1,
                 'maximum': 10.0,
-                'current': 0.0,
+                'current': 1.0,
                 'callback': [self.push]
             }
         }
@@ -56,8 +56,8 @@ class ScikitDBSCAN(ScikitDialog):
 
         self.min_samples_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.epsilon_widget)
-        self.layout.addWidget(self.min_samples_widget)
+        self.content_layout.addWidget(self.epsilon_widget)
+        self.content_layout.addWidget(self.min_samples_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -65,7 +65,7 @@ class ScikitDBSCAN(ScikitDialog):
             'library': self.library,
             'name': self.name,
             'parameter': {
-                'eps': self.epsilon_widget.slider.value(),
+                'epsilon': self.epsilon_widget.slider.value(),
                 'min_samples': self.min_samples_widget.slider.value()
             },
             'signal': 'scikit_dbscan'

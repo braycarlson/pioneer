@@ -19,7 +19,7 @@ class OpenCVBilateralFilter(BaseFilter):
     def __str__(self) -> str:
         return 'bilateral_filter'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         d = self.parameter.get('diameter', 1)
         sigma_color = self.parameter.get('sigma_color', 1)
         sigma_space = self.parameter.get('sigma_space', 1)
@@ -39,7 +39,7 @@ class OpenCVBlackHatFilter(BaseFilter):
     def __str__(self) -> str:
         return 'black_hat'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 3)
 
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_size, kernel_size))
@@ -58,7 +58,7 @@ class OpenCVBrightnessFilter(BaseFilter):
     def __str__(self) -> str:
         return 'brightness'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         amount = self.parameter.get('amount', 0)
         array = np.full_like(image, amount)
         return cv2.add(image, array)
@@ -76,7 +76,7 @@ class OpenCVCannyFilter(BaseFilter):
     def __str__(self) -> str:
         return 'canny'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         lower_threshold = self.parameter.get('lower_threshold', 1)
         upper_threshold = self.parameter.get('upper_threshold', 10)
 
@@ -95,7 +95,7 @@ class OpenCVCLAHEFilter(BaseFilter):
     def __str__(self) -> str:
         return 'clahe'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         clip_limit = self.parameter.get('clip_limit', 1.0)
         grid_size = self.parameter.get('grid_size', 1)
 
@@ -119,7 +119,7 @@ class OpenCVClosingFilter(BaseFilter):
     def __str__(self) -> str:
         return 'closing'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 1)
 
         kernel = np.ones((kernel_size, kernel_size), np.uint8)
@@ -138,20 +138,39 @@ class OpenCVContourFilter(BaseFilter):
     def __str__(self) -> str:
         return 'contour'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
-        threshold_type = self.parameter.get('threshold_type')
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        threshold_type = self.parameter.get('threshold_type', cv2.THRESH_BINARY)
         threshold = self.parameter.get('threshold', 1)
-        retrieval_mode = self.parameter.get('retrieval_mode')
-        approximation_mode = self.parameter.get('approximation_mode')
+        retrieval_mode = self.parameter.get(
+            'retrieval_mode',
+            cv2.RETR_EXTERNAL
+        )
+        approximation_mode = self.parameter.get(
+            'approximation_mode',
+            cv2.CHAIN_APPROX_SIMPLE
+        )
 
         if len(image.shape) == 2 or image.shape[2] == 1:
             grayscale = image
         else:
             grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-        _, image = cv2.threshold(grayscale, threshold, 255, threshold_type)
-        contour, _ = cv2.findContours(image, retrieval_mode, approximation_mode)
-        return cv2.drawContours(image.copy(), contour, -1, (0, 255, 0), 3)
+        _, binary = cv2.threshold(
+            grayscale,
+            threshold,
+            255,
+            threshold_type
+        )
+
+        contour, _ = cv2.findContours(
+            binary,
+            retrieval_mode,
+            approximation_mode
+        )
+
+        canvas = cv2.cvtColor(binary, cv2.COLOR_GRAY2BGR)
+
+        return cv2.drawContours(canvas, list(contour), -1, (0, 255, 0), 3)
 
 
 class OpenCVContrastFilter(BaseFilter):
@@ -166,7 +185,7 @@ class OpenCVContrastFilter(BaseFilter):
     def __str__(self) -> str:
         return 'contrast'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         amount = self.parameter.get('amount', 1.0)
 
         mean = np.mean(image)
@@ -192,7 +211,7 @@ class OpenCVDifferenceOfGaussiansFilter(BaseFilter):
     def __str__(self) -> str:
         return 'difference_of_gaussians'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         sigma1 = self.parameter.get('sigma1', 1.0)
         sigma2 = self.parameter.get('sigma2', 2.0)
 
@@ -214,7 +233,7 @@ class OpenCVDilationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'dilation'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 1)
         iterations = self.parameter.get('iterations', 1)
 
@@ -234,7 +253,7 @@ class OpenCVErosionFilter(BaseFilter):
     def __str__(self) -> str:
         return 'erosion'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 1)
         iterations = self.parameter.get('iterations', 1)
 
@@ -254,7 +273,7 @@ class OpenCVGaussianBlurFilter(BaseFilter):
     def __str__(self) -> str:
         return 'gaussian_blur'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 1)
 
         kernel_size = (
@@ -278,7 +297,7 @@ class OpenCVHistogramEqualizationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'histogram_equalization'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         return cv2.equalizeHist(image)
 
 
@@ -294,7 +313,7 @@ class OpenCVHoughTransformFilter(BaseFilter):
     def __str__(self) -> str:
         return 'hough'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         rho = self.parameter.get('rho', 1)
         theta = self.parameter.get('theta', np.pi / 180)
         threshold = self.parameter.get('threshold', 100)
@@ -330,7 +349,7 @@ class OpenCVLaplacianFilter(BaseFilter):
     def __str__(self) -> str:
         return 'laplacian'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         destination_depth = self.parameter.get('destination_depth', cv2.CV_64F)
         ksize = self.parameter.get('kernel_size', 1)
 
@@ -349,7 +368,7 @@ class OpenCVMedianBlurFilter(BaseFilter):
     def __str__(self) -> str:
         return 'median_blur'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 1)
 
         kernel_size = (
@@ -373,7 +392,7 @@ class OpenCVMorphologicalGradientFilter(BaseFilter):
     def __str__(self) -> str:
         return 'morphological_gradient'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 3)
 
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_size, kernel_size))
@@ -392,7 +411,7 @@ class OpenCVOpeningFilter(BaseFilter):
     def __str__(self) -> str:
         return 'opening'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 1)
 
         kernel = np.ones((kernel_size, kernel_size), np.uint8)
@@ -411,12 +430,12 @@ class OpenCVORBFilter(BaseFilter):
     def __str__(self) -> str:
         return 'orb'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         nfeatures = self.parameter.get('max_features', 1)
 
-        orb = cv2.ORB_create(nfeatures=nfeatures)
+        orb = cv2.ORB.create(nfeatures=nfeatures)
         keypoints, _ = orb.detectAndCompute(image, None)
-        return cv2.drawKeypoints(image, keypoints, None)
+        return cv2.drawKeypoints(image, keypoints, np.zeros_like(image))
 
 
 class OpenCVScharrFilter(BaseFilter):
@@ -431,21 +450,21 @@ class OpenCVScharrFilter(BaseFilter):
     def __str__(self) -> str:
         return 'scharr_operator'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         dx = self.parameter.get('dx', 1)
         dy = self.parameter.get('dy', 0)
         scale = self.parameter.get('scale', 1)
         delta = self.parameter.get('delta', 0)
         border_type = self.parameter.get('border_type', cv2.BORDER_DEFAULT)
 
-        if dx < 0:
-            dx = 0
+        if dx not in (0, 1):
+            dx = 1
 
-        if dy < 0:
+        if dy not in (0, 1):
             dy = 0
 
-        if dx + dy == 0:
-            dy = 1
+        if dx + dy != 1:
+            dx, dy = 1, 0
 
         return cv2.Scharr(
             image,
@@ -470,10 +489,10 @@ class OpenCVSIFTFilter(BaseFilter):
     def __str__(self) -> str:
         return 'sift'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
-        sift = cv2.SIFT_create()
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        sift = cv2.SIFT.create()
         keypoints, _ = sift.detectAndCompute(image, None)
-        return cv2.drawKeypoints(image, keypoints, None)
+        return cv2.drawKeypoints(image, keypoints, np.zeros_like(image))
 
 
 class OpenCVSharpenFilter(BaseFilter):
@@ -488,7 +507,7 @@ class OpenCVSharpenFilter(BaseFilter):
     def __str__(self) -> str:
         return 'sharpen'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         amount = self.parameter.get('amount', 0)
 
         kernel = np.array([
@@ -519,7 +538,7 @@ class OpenCVSkeletonizeFilter(BaseFilter):
     def __str__(self) -> str:
         return 'skeletonize'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         _, binary = cv2.threshold(image, 128, 255, cv2.THRESH_BINARY)
 
         return cv2.ximgproc.thinning(
@@ -540,23 +559,21 @@ class OpenCVSobelFilter(BaseFilter):
     def __str__(self) -> str:
         return 'sobel_edge_detection'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
-        destination_depth = self.parameter.get('destination_depth')
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        destination_depth = self.parameter.get('destination_depth', cv2.CV_64F)
         dx = self.parameter.get('dx', 1)
         dy = self.parameter.get('dy', 0)
         ksize = self.parameter.get('kernel_size', 1)
 
-        if dx < 0:
-            dx = 0
+        dx = max(dx, 0)
 
-        if dy < 0:
-            dy = 0
+        dy = max(dy, 0)
 
         if dx + dy == 0:
             dy = 1
 
         edges_x = cv2.Sobel(image, destination_depth, dx, dy, ksize=ksize)
-        edges_y = cv2.Sobel(image, destination_depth, dx, dy, ksize=ksize)
+        edges_y = cv2.Sobel(image, destination_depth, dy, dx, ksize=ksize)
 
         return np.sqrt(edges_x**2 + edges_y**2)
 
@@ -573,8 +590,8 @@ class OpenCVSuperpixelSegmentationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'superpixel_segmentation'
 
-    def apply(self, image: np.ndarray) -> np.ndarray:
-        num_superpixels = self.parameter.get('num_superpixels', 100)
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
+        region_size = self.parameter.get('region_size', 20)
         compactness = self.parameter.get('compactness', 10.0)
 
         if len(image.shape) == 2 or image.shape[2] == 1:
@@ -583,18 +600,23 @@ class OpenCVSuperpixelSegmentationFilter(BaseFilter):
             color = image.copy()
 
         slic = cv2.ximgproc.createSuperpixelSLIC(
-            image,
-            region_size=num_superpixels,
+            color,
+            region_size=region_size,
             ruler=compactness
         )
 
         slic.iterate(10)
 
         labels = slic.getLabels()
-        labels_8uc1 = np.uint8(labels)
-        color = cv2.applyColorMap(labels_8uc1, cv2.COLORMAP_JET)
+        labels_8uc1 = labels.astype(np.uint8)
+        colorized = cv2.applyColorMap(labels_8uc1, cv2.COLORMAP_JET)
 
-        return cv2.addWeighted(color, 0.7, color, 0.3, 0)
+        result = cv2.addWeighted(color, 0.5, colorized, 0.5, 0)
+
+        mask = slic.getLabelContourMask()
+        result[mask == 255] = (255, 255, 255)
+
+        return result
 
 
 class OpenCVThresholdFilter(BaseFilter):
@@ -609,9 +631,9 @@ class OpenCVThresholdFilter(BaseFilter):
     def __str__(self) -> str:
         return 'threshold'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         method = self.parameter.get('method')
-        argument = self.parameter.get('argument')
+        argument = self.parameter.get('argument', cv2.THRESH_BINARY)
         threshold = self.parameter.get('threshold', 127)
         block_size = self.parameter.get('block_size', 11)
         c = self.parameter.get('c', 2)
@@ -665,7 +687,7 @@ class OpenCVTopHatFilter(BaseFilter):
     def __str__(self) -> str:
         return 'top_hat'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         kernel_size = self.parameter.get('kernel_size', 3)
 
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_size, kernel_size))

@@ -10,23 +10,23 @@ if TYPE_CHECKING:
 
 class OpenCVDilation(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'dilation'
 
         self.setWindowTitle('OpenCV: Dilation')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.dilation_widget = KernelWidget(callback)
         self.iteration_widget = IterationWidget(callback)
 
-        self.layout.addWidget(self.dilation_widget)
-        self.layout.addWidget(self.iteration_widget)
+        self.content_layout.addWidget(self.dilation_widget)
+        self.content_layout.addWidget(self.iteration_widget)
 
     def send(self) -> dict[str, Any]:
         return {

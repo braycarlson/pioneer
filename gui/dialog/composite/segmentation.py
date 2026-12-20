@@ -19,17 +19,17 @@ if TYPE_CHECKING:
 
 class CompositeSegmentation(CompositeDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'segmentation'
 
         self.setWindowTitle('Composite: Segmentation')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -144,13 +144,13 @@ class CompositeSegmentation(CompositeDialog):
 
         self.distance_transform_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.connectivity_widget)
-        self.layout.addWidget(hr1)
-        self.layout.addWidget(self.distance_type_widget)
-        self.layout.addWidget(self.mask_widget)
-        self.layout.addWidget(self.threshold_widget)
-        self.layout.addWidget(self.kernel_size_widget)
-        self.layout.addWidget(self.distance_transform_widget)
+        self.content_layout.addWidget(self.connectivity_widget)
+        self.content_layout.addWidget(hr1)
+        self.content_layout.addWidget(self.distance_type_widget)
+        self.content_layout.addWidget(self.mask_widget)
+        self.content_layout.addWidget(self.threshold_widget)
+        self.content_layout.addWidget(self.kernel_size_widget)
+        self.content_layout.addWidget(self.distance_transform_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -163,7 +163,9 @@ class CompositeSegmentation(CompositeDialog):
                 'mask_size': self.mask_widget.combobox.currentData(),
                 'morphology_operation': self.morphology_widget.combobox.currentData(),
                 'kernel_size': self.kernel_size_widget.slider.value(),
-                'threshold_type': self.threshold_widget.threshold_type_combobox.currentData(),
+                'threshold_type': (
+                    self.threshold_widget.threshold_type_combobox.currentData()
+                ),
                 'threshold': self.threshold_widget.threshold_slider.value(),
                 'distance_transform': self.distance_transform_widget.slider.value(),
             },

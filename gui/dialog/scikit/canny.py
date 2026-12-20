@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitCanny(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'canny'
 
         self.setWindowTitle('Scikit: Canny Edge Detection')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -71,9 +71,9 @@ class ScikitCanny(ScikitDialog):
 
         self.high_threshold_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.sigma_widget)
-        self.layout.addWidget(self.low_threshold_widget)
-        self.layout.addWidget(self.high_threshold_widget)
+        self.content_layout.addWidget(self.sigma_widget)
+        self.content_layout.addWidget(self.low_threshold_widget)
+        self.content_layout.addWidget(self.high_threshold_widget)
 
     def send(self) -> dict[str, Any]:
         return {

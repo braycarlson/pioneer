@@ -13,17 +13,17 @@ if TYPE_CHECKING:
 
 class OpenCVHough(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'hough'
 
         self.setWindowTitle('OpenCV: Hough Transform')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -75,9 +75,9 @@ class OpenCVHough(OpenCVDialog):
 
         self.threshold_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.rho_widget)
-        self.layout.addWidget(self.theta_widget)
-        self.layout.addWidget(self.threshold_widget)
+        self.content_layout.addWidget(self.rho_widget)
+        self.content_layout.addWidget(self.theta_widget)
+        self.content_layout.addWidget(self.threshold_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -89,5 +89,5 @@ class OpenCVHough(OpenCVDialog):
                 'theta': self.theta_widget.slider.value() * np.pi / 180,
                 'threshold': self.threshold_widget.slider.value()
             },
-            'signal': 'opencv_hough_transform'
+            'signal': 'opencv_hough'
         }

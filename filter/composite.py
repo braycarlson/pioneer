@@ -5,6 +5,7 @@ import numpy as np
 import numpy.typing as npt
 
 from filter.base import BaseFilter
+from filter.utility import as_uint8
 
 
 class CompositeSegmentationFilter(BaseFilter):
@@ -19,18 +20,24 @@ class CompositeSegmentationFilter(BaseFilter):
     def __str__(self) -> str:
         return 'segmentation'
 
-    def apply(self, image: npt.NDArray) -> npt.NDArray:
+    def apply(self, image: npt.NDArray[np.uint8]) -> npt.NDArray:
         # Convert the image to 8-bit 3-channel format if it's not already
         if image.dtype != np.uint8 or len(image.shape) != 3 or image.shape[2] != 3:
-            image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+            image = as_uint8(np.asarray(cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)))
 
-        connectivity = int(self.parameter.get('connectivity', 1))
+        connectivity = int(self.parameter.get('connectivity', 8))
+
+        if connectivity not in (4, 8):
+            connectivity = 8
         distance_type = self.parameter.get('distance_type', cv2.DIST_L1)
         mask_size = int(self.parameter.get('mask_size', 0))
         threshold = int(self.parameter.get('threshold', 1))
         kernel_size = int(self.parameter.get('kernel_size', 1))
         distance_transform = int(self.parameter.get('distance_transform', 1))
-        morphology_operation = self.parameter.get('morphology_operation', cv2.MORPH_DILATE)
+        morphology_operation = self.parameter.get(
+            'morphology_operation',
+            cv2.MORPH_DILATE
+        )
         threshold_type = self.parameter.get('threshold_type', cv2.THRESH_BINARY)
 
         # Convert to grayscale
@@ -47,13 +54,18 @@ class CompositeSegmentationFilter(BaseFilter):
         dist_transform = cv2.distanceTransform(dilation, distance_type, mask_size)
 
         # Apply threshold to distance transform
-        _, dist_threshold = cv2.threshold(dist_transform, distance_transform, 255, cv2.THRESH_BINARY)
+        _, dist_threshold = cv2.threshold(
+            dist_transform,
+            distance_transform,
+            255,
+            cv2.THRESH_BINARY
+        )
 
         # Convert to 8-bit image
-        dist_threshold = np.uint8(dist_threshold)
+        dist_threshold = dist_threshold.astype(np.uint8)
 
         # Apply connected components
-        _, labels = cv2.connectedComponents(dist_threshold, connectivity)
+        _, labels = cv2.connectedComponents(dist_threshold, connectivity=connectivity)
 
         # Apply watershed
         labels = labels.astype(np.int32)

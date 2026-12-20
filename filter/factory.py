@@ -32,6 +32,39 @@ from filter.opencv import (
     OpenCVThresholdFilter,
     OpenCVTopHatFilter
 )
+from filter.pillow import (
+    PILAutocontrastFilter,
+    PILBlackHatFilter,
+    PILBoxBlurFilter,
+    PILBrightnessFilter,
+    PILClosingFilter,
+    PILContourFilter,
+    PILContrastFilter,
+    PILDetailFilter,
+    PILDilationFilter,
+    PILEdgeEnhanceFilter,
+    PILEdgeEnhanceMoreFilter,
+    PILEmbossFilter,
+    PILEqualizeFilter,
+    PILErosionFilter,
+    PILFindEdgesFilter,
+    PILGaussianBlurFilter,
+    PILInvertFilter,
+    PILMedianFilter,
+    PILModeFilter,
+    PILMorphologicalGradientFilter,
+    PILOpeningFilter,
+    PILPosterizeFilter,
+    PILRankFilter,
+    PILSharpenFilter,
+    PILSharpnessFilter,
+    PILSmoothFilter,
+    PILSmoothMoreFilter,
+    PILSolarizeFilter,
+    PILThresholdFilter,
+    PILTopHatFilter,
+    PILUnsharpMaskFilter
+)
 from filter.scikit import (
     ScikitBilateralFilter,
     ScikitBlackHatFilter,
@@ -64,103 +97,129 @@ from filter.scikit import (
     ScikitTopHatFilter,
     ScikitWatershedFilter
 )
-from typing import TYPE_CHECKING
+from typing import ClassVar, TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from filter.base import BaseFilter
+    from typing_extensions import Any
 
 
 class FilterFactory:
+    _mapping: ClassVar[dict[str, dict[str, type[BaseFilter]]]] = {
+        'composite': {
+            'segmentation': CompositeSegmentationFilter
+        },
+        'opencv': {
+            'bilateral': OpenCVBilateralFilter,
+            'black_hat': OpenCVBlackHatFilter,
+            'brightness': OpenCVBrightnessFilter,
+            'canny': OpenCVCannyFilter,
+            'clahe': OpenCVCLAHEFilter,
+            'closing': OpenCVClosingFilter,
+            'contour': OpenCVContourFilter,
+            'contrast': OpenCVContrastFilter,
+            'dilation': OpenCVDilationFilter,
+            'difference_of_gaussians': OpenCVDifferenceOfGaussiansFilter,
+            'erosion': OpenCVErosionFilter,
+            'gaussian': OpenCVGaussianBlurFilter,
+            'histogram_equalization': OpenCVHistogramEqualizationFilter,
+            'hough': OpenCVHoughTransformFilter,
+            'laplacian': OpenCVLaplacianFilter,
+            'median': OpenCVMedianBlurFilter,
+            'morphological_gradient': OpenCVMorphologicalGradientFilter,
+            'opening': OpenCVOpeningFilter,
+            'orb': OpenCVORBFilter,
+            'scharr': OpenCVScharrFilter,
+            'sift': OpenCVSIFTFilter,
+            'sharpen': OpenCVSharpenFilter,
+            'skeletonize': OpenCVSkeletonizeFilter,
+            'sobel': OpenCVSobelFilter,
+            'superpixel_segmentation': OpenCVSuperpixelSegmentationFilter,
+            'threshold': OpenCVThresholdFilter,
+            'top_hat': OpenCVTopHatFilter
+        },
+        'pil': {
+            'autocontrast': PILAutocontrastFilter,
+            'black_hat': PILBlackHatFilter,
+            'box_blur': PILBoxBlurFilter,
+            'brightness': PILBrightnessFilter,
+            'closing': PILClosingFilter,
+            'contour': PILContourFilter,
+            'contrast': PILContrastFilter,
+            'detail': PILDetailFilter,
+            'dilation': PILDilationFilter,
+            'edge_enhance': PILEdgeEnhanceFilter,
+            'edge_enhance_more': PILEdgeEnhanceMoreFilter,
+            'emboss': PILEmbossFilter,
+            'equalize': PILEqualizeFilter,
+            'erosion': PILErosionFilter,
+            'find_edges': PILFindEdgesFilter,
+            'gaussian': PILGaussianBlurFilter,
+            'invert': PILInvertFilter,
+            'median': PILMedianFilter,
+            'mode': PILModeFilter,
+            'morphological_gradient': PILMorphologicalGradientFilter,
+            'opening': PILOpeningFilter,
+            'posterize': PILPosterizeFilter,
+            'rank': PILRankFilter,
+            'sharpen': PILSharpenFilter,
+            'sharpness': PILSharpnessFilter,
+            'smooth': PILSmoothFilter,
+            'smooth_more': PILSmoothMoreFilter,
+            'solarize': PILSolarizeFilter,
+            'threshold': PILThresholdFilter,
+            'top_hat': PILTopHatFilter,
+            'unsharp_mask': PILUnsharpMaskFilter
+        },
+        'scikit': {
+            'bilateral': ScikitBilateralFilter,
+            'black_hat': ScikitBlackHatFilter,
+            'brightness': ScikitBrightnessFilter,
+            'canny': ScikitCannyFilter,
+            'clahe': ScikitCLAHEFilter,
+            'closing': ScikitClosingFilter,
+            'contour': ScikitContourFilter,
+            'contrast': ScikitContrastFilter,
+            'dbscan': ScikitDBSCANFilter,
+            'dilation': ScikitDilationFilter,
+            'difference_of_gaussians': ScikitDifferenceOfGaussiansFilter,
+            'erosion': ScikitErosionFilter,
+            'gaussian': ScikitGaussianBlurFilter,
+            'histogram_equalization': ScikitHistogramEqualizationFilter,
+            'hog': ScikitHOGFilter,
+            'hough': ScikitHoughTransformFilter,
+            'laplacian': ScikitLaplacianFilter,
+            'median': ScikitMedianBlurFilter,
+            'morphological_gradient': ScikitMorphologicalGradientFilter,
+            'opening': ScikitOpeningFilter,
+            'orb': ScikitORBFilter,
+            'scharr': ScikitScharrFilter,
+            'sift': ScikitSIFTFilter,
+            'sharpen': ScikitSharpenFilter,
+            'skeletonize': ScikitSkeletonizeFilter,
+            'sobel': ScikitSobelFilter,
+            'superpixel_segmentation': ScikitSuperpixelSegmentationFilter,
+            'threshold': ScikitThresholdFilter,
+            'top_hat': ScikitTopHatFilter,
+            'watershed': ScikitWatershedFilter
+        }
+    }
+
     @staticmethod
-    def create_filter(data: dict[str: float | str]) -> BaseFilter:
+    def create_filter(data: Mapping[str, Any]) -> BaseFilter:
         library = data.get('library')
-
-        match library:
-            case 'composite':
-                mapping = {
-                    'segmentation': CompositeSegmentationFilter
-                }
-
-            case 'opencv':
-                mapping = {
-                    'bilateral': OpenCVBilateralFilter,
-                    'black_hat': OpenCVBlackHatFilter,
-                    'brightness': OpenCVBrightnessFilter,
-                    'canny': OpenCVCannyFilter,
-                    'clahe': OpenCVCLAHEFilter,
-                    'closing': OpenCVClosingFilter,
-                    'contour': OpenCVContourFilter,
-                    'contrast': OpenCVContrastFilter,
-                    'dilation': OpenCVDilationFilter,
-                    'difference_of_gaussians': OpenCVDifferenceOfGaussiansFilter,
-                    'erosion': OpenCVErosionFilter,
-                    'gaussian': OpenCVGaussianBlurFilter,
-                    'histogram_equalization': OpenCVHistogramEqualizationFilter,
-                    'hough': OpenCVHoughTransformFilter,
-                    'laplacian': OpenCVLaplacianFilter,
-                    'median': OpenCVMedianBlurFilter,
-                    'morphological_gradient': OpenCVMorphologicalGradientFilter,
-                    'opening': OpenCVOpeningFilter,
-                    'orb': OpenCVORBFilter,
-                    'scharr': OpenCVScharrFilter,
-                    'sift': OpenCVSIFTFilter,
-                    'sharpen': OpenCVSharpenFilter,
-                    'skeletonize': OpenCVSkeletonizeFilter,
-                    'sobel': OpenCVSobelFilter,
-                    'superpixel_segmentation': OpenCVSuperpixelSegmentationFilter,
-                    'threshold': OpenCVThresholdFilter,
-                    'top_hat': OpenCVTopHatFilter
-                }
-
-            case 'scikit':
-                mapping = {
-                    'bilateral': ScikitBilateralFilter,
-                    'black_hat': ScikitBlackHatFilter,
-                    'brightness': ScikitBrightnessFilter,
-                    'canny': ScikitCannyFilter,
-                    'clahe': ScikitCLAHEFilter,
-                    'closing': ScikitClosingFilter,
-                    'contour': ScikitContourFilter,
-                    'contrast': ScikitContrastFilter,
-                    'dbscan': ScikitDBSCANFilter,
-                    'dilation': ScikitDilationFilter,
-                    'difference_of_gaussians': ScikitDifferenceOfGaussiansFilter,
-                    'erosion': ScikitErosionFilter,
-                    'gaussian': ScikitGaussianBlurFilter,
-                    'histogram_equalization': ScikitHistogramEqualizationFilter,
-                    'hog': ScikitHOGFilter,
-                    'hough': ScikitHoughTransformFilter,
-                    'laplacian': ScikitLaplacianFilter,
-                    'median': ScikitMedianBlurFilter,
-                    'morphological_gradient': ScikitMorphologicalGradientFilter,
-                    'opening': ScikitOpeningFilter,
-                    'orb': ScikitORBFilter,
-                    'scharr': ScikitScharrFilter,
-                    'sift': ScikitSIFTFilter,
-                    'sharpen': ScikitSharpenFilter,
-                    'skeletonize': OpenCVSkeletonizeFilter,
-                    'sobel': ScikitSobelFilter,
-                    'superpixel_segmentation': ScikitSuperpixelSegmentationFilter,
-                    'threshold': ScikitThresholdFilter,
-                    'top_hat': ScikitTopHatFilter,
-                    'watershed': ScikitWatershedFilter,
-                }
-
-            case 'pil':
-                mapping = {
-
-                }
-
-            case _:
-                mapping = {}
-
         name = data.get('name')
         parameter = data.get('parameter')
 
+        if not isinstance(parameter, dict):
+            parameter = {}
+
+        mapping = FilterFactory._mapping.get(library, {})
         instance = mapping.get(name)
 
-        if instance:
-            return instance(parameter)
+        if instance is None:
+            message = f'Unknown filter type: {library}/{name}'
+            raise ValueError(message)
 
-        message = f"Unknown filter type: {name}"
-        raise ValueError(message)
+        return instance(parameter)

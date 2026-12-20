@@ -1,15 +1,23 @@
 from __future__ import annotations
 
-from functools import partial
+from pathlib import Path
+
 from gui.document import Document, DocumentComponentFactory
 from gui.menu.main import Menu
+from gui.preferences import Preferences
 from gui.tab import TabWidget
+from PIL import Image
+from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import (
     QApplication,
+    QFileDialog,
     QMainWindow,
-    QMessageBox,
-    QFileDialog
+    QMessageBox
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing_extensions import Any
 
 
 class Window(QMainWindow):
@@ -32,35 +40,15 @@ class Window(QMainWindow):
         # Connection(s)
         self.menu.browse.connect(self.on_click_load)
         self.menu.save.connect(self.on_click_save)
+        self.menu.settings.connect(self.on_click_settings)
         self.menu.exit.connect(QApplication.quit)
+        self.menu.filter_requested.connect(self.on_filter_requested)
 
-        callback = partial(self.forward, 'on_filter_preview')
-        self.menu.dialog_filter_preview.connect(callback)
-
-        callback = partial(self.forward, 'on_filter_applied')
-        self.menu.dialog_filter_applied.connect(callback)
-
-        callback = partial(self.forward, 'on_filter_canceled')
-        self.menu.dialog_filter_canceled.connect(callback)
-
-    def forward(
-        self,
-        signal: str,
-        data: dict[str: float | str] | None = None
-    ) -> None:
-        if data is None:
-            data = {}
-
-        tab = self.tab.currentWidget()
-
-        if not tab:
-            return
-
-        if data is not None:
-            getattr(tab.panel, signal)(data)
+        self.preferences: Preferences | None = None
+        self.settings = QSettings('pioneer', 'pioneer')
 
     def on_click_load(self) -> None:
-        directory = 'E:/code/personal/thesis/dataset/mnist/training/0/1.png'
+        directory = self.settings.value('dataset', '', str)
 
         path, _ = QFileDialog.getOpenFileName(
             self,
@@ -70,18 +58,84 @@ class Window(QMainWindow):
         )
 
         if not path:
+            return
+
+        document = Document(self.factory, path)
+
+        try:
+            document.build()
+        except (OSError, ValueError) as error:
             QMessageBox.warning(
                 self,
-                'Warning',
-                'Please provide a valid path.'
+                'Could not open image',
+                str(error)
             )
 
             return
 
-        document = Document(self.factory, path)
-        document.create()
-
-        self.tab.create(document)
+        self.tab.build(document)
 
     def on_click_save(self) -> None:
-        pass
+        document = self.tab.document
+
+        if document is None:
+            return
+
+        directory = self.settings.value('dataset', '', str)
+
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            'Save file',
+            filter='Image (*.png *.jpg *.jpeg)',
+            directory=directory
+        )
+
+        if not path:
+            return
+
+        path = Path(path)
+
+        if not path.suffix:
+            path = path.with_suffix('.png')
+
+        image = Image.fromarray(document.image)
+
+        if path.suffix.lower() in {'.jpg', '.jpeg'} and image.mode == 'RGBA':
+            image = image.convert('RGB')
+
+        try:
+            image.save(path)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self,
+                'Warning',
+                f'Could not save image: {error}'
+            )
+
+    def on_click_settings(self) -> None:
+        if self.preferences is not None:
+            self.preferences.activateWindow()
+            return
+
+        dataset = self.settings.value('dataset', '', str)
+        settings = self.settings.value('settings', '', str)
+
+        self.preferences = Preferences(dataset, settings)
+        self.preferences.saved.connect(self.on_save_preferences)
+        self.preferences.destroyed.connect(self.on_destroy_preferences)
+        self.preferences.center()
+        self.preferences.show()
+
+    def on_destroy_preferences(self, _: object | None = None) -> None:
+        self.preferences = None
+
+    def on_filter_requested(self, signal: str) -> None:
+        document = self.tab.document
+
+        if document is not None:
+            document.open_filter(signal)
+
+    def on_save_preferences(self, data: dict[str, Any]) -> None:
+        self.settings.setValue('dataset', data.get('dataset', ''))
+        self.settings.setValue('settings', data.get('settings', ''))
+        self.settings.sync()

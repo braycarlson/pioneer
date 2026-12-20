@@ -9,14 +9,13 @@ if TYPE_CHECKING:
 
 class ScikitORB(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'orb'
 
         self.setWindowTitle('Scikit: ORB')
 
-        self.create()
         self.setup()
 
     def send(self) -> dict[str, Any]:

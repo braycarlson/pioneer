@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class OpenCVBilateral(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'bilateral'
 
         self.setWindowTitle('OpenCV: Bilateral Filter')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -73,9 +73,9 @@ class OpenCVBilateral(OpenCVDialog):
 
         self.sigma_space_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.diameter_widget)
-        self.layout.addWidget(self.sigma_color_widget)
-        self.layout.addWidget(self.sigma_space_widget)
+        self.content_layout.addWidget(self.diameter_widget)
+        self.content_layout.addWidget(self.sigma_color_widget)
+        self.content_layout.addWidget(self.sigma_space_widget)
 
     def send(self) -> dict[str, Any]:
         return {

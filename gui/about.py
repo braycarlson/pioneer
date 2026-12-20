@@ -18,18 +18,19 @@ class About(Floating):
         self.setWindowTitle('About')
         self.setFixedSize(250, 100)
 
-        self.layout = QVBoxLayout(self)
-        self.layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.content_layout = QVBoxLayout(self)
+        self.content_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         author = QLabel('Brayden Carlson')
-        license = QLabel('GPL v3')
-        copyright = QLabel('Copyright © 2024')
+        license_label = QLabel('GPL v3')
+        copyright_label = QLabel('Copyright © 2024')
 
-        self.layout.addWidget(author)
-        self.layout.addWidget(license)
-        self.layout.addWidget(copyright)
+        self.content_layout.addWidget(author)
+        self.content_layout.addWidget(license_label)
+        self.content_layout.addWidget(copyright_label)
 
-        self.setLayout(self.layout)
-
-    def closeEvent(self, _: QCloseEvent) -> None:
+    def closeEvent(self, a0: QCloseEvent | None) -> None:
         self.terminate.emit()
+
+        if a0 is not None:
+            super().closeEvent(a0)

@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitBrightness(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'brightness'
 
         self.setWindowTitle('Scikit: Brightness')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -39,7 +39,7 @@ class ScikitBrightness(ScikitDialog):
 
         self.gamma_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.gamma_widget)
+        self.content_layout.addWidget(self.gamma_widget)
 
     def send(self) -> dict[str, Any]:
         return {

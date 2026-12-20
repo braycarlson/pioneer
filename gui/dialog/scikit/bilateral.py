@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitBilateral(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'bilateral'
 
         self.setWindowTitle('Scikit: Bilateral Filter')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -55,8 +55,8 @@ class ScikitBilateral(ScikitDialog):
 
         self.sigma_spatial_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.sigma_color_widget)
-        self.layout.addWidget(self.sigma_spatial_widget)
+        self.content_layout.addWidget(self.sigma_color_widget)
+        self.content_layout.addWidget(self.sigma_spatial_widget)
 
     def send(self) -> dict[str, Any]:
         return {

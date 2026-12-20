@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-import matplotlib as mpl
+import bootstrap
+import cv2
 import os
+import resource
 import sys
 
 from constant import GUI
@@ -9,9 +11,26 @@ from gui.window import Window
 from PyQt6.QtWidgets import QApplication
 
 
+def configure() -> None:
+    cv2.setNumThreads(bootstrap.THREADS)
+
+    page = os.sysconf('SC_PAGE_SIZE')
+    pages = os.sysconf('SC_PHYS_PAGES')
+    physical = page * pages
+    limit = min(8 * 1024 ** 3, max(2 * 1024 ** 3, physical // 2))
+    _, hard = resource.getrlimit(resource.RLIMIT_AS)
+
+    if hard != resource.RLIM_INFINITY:
+        limit = min(limit, hard)
+
+    try:
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    except (OSError, ValueError) as error:
+        print(f'Could not set memory limit: {error}', file=sys.stderr)
+
+
 def main() -> None:
-    mpl.use('Qt5Agg')
-    os.environ['MPLBACKEND'] = 'module://matplotlib.backends.backend_agg_fast'
+    configure()
 
     app = QApplication(sys.argv)
 
@@ -31,5 +50,5 @@ def main() -> None:
     sys.exit(handle)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

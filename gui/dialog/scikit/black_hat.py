@@ -10,21 +10,21 @@ if TYPE_CHECKING:
 
 class ScikitBlackHat(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'black_hat'
 
         self.setWindowTitle('Scikit: Black Hat')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.iteration_widget = IterationWidget(callback)
 
-        self.layout.addWidget(self.iteration_widget)
+        self.content_layout.addWidget(self.iteration_widget)
 
     def send(self) -> dict[str, Any]:
         return {

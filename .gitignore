@@ -1,6 +1,9 @@
 # avs
 pickle/
 
+# datasets
+dataset/
+
 *.ai
 *.bat
 *.pkl

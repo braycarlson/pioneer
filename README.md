@@ -10,40 +10,18 @@ It is capable of editing multiple images, previewing changes in real-time, zoomi
 
 ## Prerequisites
 
-* [pyenv](https://github.com/pyenv/pyenv) or [Python 3.11.2](https://www.python.org/downloads/)
+* [uv](https://docs.astral.sh/uv/)
+
+uv installs Python 3.15 and every dependency declared in `pyproject.toml`.
 
 ## Setup
 
-### pyenv
-
 ```
-pyenv install 3.11.2
+uv sync
 ```
 
-```
-pyenv local 3.11.2
-```
-
-### Virtual Environment
+## Usage
 
 ```
-python -m venv venv
-```
-
-#### Windows
-
-```
-"venv/Scripts/activate"
-```
-
-#### Unix
-
-```
-source venv/bin/activate
-```
-
-### Packages
-
-```
-pip install -U -r requirements.txt
+uv run main.py
 ```

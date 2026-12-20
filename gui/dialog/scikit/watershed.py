@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitWatershed(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'watershed'
 
         self.setWindowTitle('Scikit: Watershed')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -76,9 +76,9 @@ class ScikitWatershed(ScikitDialog):
 
         self.connectivity_widget = SliderWidget(metadata)
 
-        self.layout.addWidget(self.markers_type_widget)
-        self.layout.addWidget(self.markers_widget)
-        self.layout.addWidget(self.connectivity_widget)
+        self.content_layout.addWidget(self.markers_type_widget)
+        self.content_layout.addWidget(self.markers_widget)
+        self.content_layout.addWidget(self.connectivity_widget)
 
     def send(self) -> dict[str, Any]:
         return {

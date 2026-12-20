@@ -13,17 +13,17 @@ if TYPE_CHECKING:
 
 class OpenCVContour(OpenCVDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'contour'
 
         self.setWindowTitle('OpenCV: Contour')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         callback = [self.push]
         self.threshold_widget = ThresholdWidget(callback)
 
@@ -66,9 +66,9 @@ class OpenCVContour(OpenCVDialog):
 
         self.approximation_mode_widget = ComboboxWidget(metadata)
 
-        self.layout.addWidget(self.threshold_widget)
-        self.layout.addWidget(self.retrieval_mode_widget)
-        self.layout.addWidget(self.approximation_mode_widget)
+        self.content_layout.addWidget(self.threshold_widget)
+        self.content_layout.addWidget(self.retrieval_mode_widget)
+        self.content_layout.addWidget(self.approximation_mode_widget)
 
     def send(self) -> dict[str, Any]:
         return {
@@ -76,10 +76,14 @@ class OpenCVContour(OpenCVDialog):
             'library': self.library,
             'name': self.name,
             'parameter': {
-                'threshold_type': self.threshold_widget.threshold_type_combobox.currentData(),
+                'threshold_type': (
+                    self.threshold_widget.threshold_type_combobox.currentData()
+                ),
                 'threshold': self.threshold_widget.threshold_slider.value(),
                 'retrieval_mode': self.retrieval_mode_widget.combobox.currentData(),
-                'approximation_mode': self.approximation_mode_widget.combobox.currentData()
+                'approximation_mode': (
+                    self.approximation_mode_widget.combobox.currentData()
+                )
             },
             'signal': 'opencv_contour'
         }

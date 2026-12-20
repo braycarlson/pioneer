@@ -11,17 +11,17 @@ if TYPE_CHECKING:
 
 class ScikitSuperpixelSegmentation(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'superpixel_segmentation'
 
         self.setWindowTitle('Scikit: Superpixel Segmentation')
 
-        self.create()
+        self.build()
         self.setup()
 
-    def create(self) -> None:
+    def build(self) -> None:
         metadata = {
             'label': {
                 'control': ControlType.LABEL,
@@ -56,8 +56,8 @@ class ScikitSuperpixelSegmentation(ScikitDialog):
 
         self.compactness_widget = FloatSliderWidget(metadata)
 
-        self.layout.addWidget(self.n_segments_widget)
-        self.layout.addWidget(self.compactness_widget)
+        self.content_layout.addWidget(self.n_segments_widget)
+        self.content_layout.addWidget(self.compactness_widget)
 
     def send(self) -> dict[str, Any]:
         return {

@@ -9,14 +9,13 @@ if TYPE_CHECKING:
 
 class ScikitScharrOperator(ScikitDialog):
     def __init__(self, identifier: str):
-        super().__init__()
+        super().__init__(identifier)
 
         self.identifier = identifier
         self.name = 'scharr'
 
         self.setWindowTitle('Scikit: Scharr Operator')
 
-        self.create()
         self.setup()
 
     def send(self) -> dict[str, Any]:
@@ -25,5 +24,5 @@ class ScikitScharrOperator(ScikitDialog):
             'library': self.library,
             'name': self.name,
             'parameter': {},
-            'signal': 'scikit_scharr_operator'
+            'signal': 'scikit_scharr'
         }
