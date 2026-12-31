@@ -1,0 +1,32 @@
+[project]
+name = "pioneer"
+description = "A tool to explore image processing techniques using a graphics editor."
+version = "0.1.0"
+authors = [
+    { name = "Brayden Carlson", email = "braycarlson@hotmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.4",
+    "opencv-contrib-python>=5.0.0.93",
+    "pillow>=13.0.0",
+    "PyQt6>=6.11.0",
+    "scikit-image>=0.26.0",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "typing_extensions>=4.16.0"
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.17.1",
+    "ty>=0.0.69"
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
